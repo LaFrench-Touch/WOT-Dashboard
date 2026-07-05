@@ -1,0 +1,1777 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#121819;
+    --panel:#1B2324;
+    --panel-alt:#212B2C;
+    --line:#38454A;
+    --line-soft:#2A3436;
+    --text:#E8EDEA;
+    --text-dim:#93A5A2;
+    --brass:#C4903F;
+    --brass-soft:#8C6B36;
+    --victory:#5E9270;
+    --defeat:#B4544A;
+    --draw:#8E9C9A;
+    --radius-cut:14px;
+  }
+  *{box-sizing:border-box;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+
+  body, #app{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    margin:0; padding:0;
+  }
+  #app{ padding:28px 32px 60px; min-height:100vh; }
+
+  h1,h2,h3{ font-family:'Oswald', sans-serif; font-weight:600; margin:0; letter-spacing:.02em; }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  /* ---------- Header ---------- */
+  .header{ display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:12px; border-bottom:1px solid var(--line); padding-bottom:18px; margin-bottom:24px; }
+  .header .eyebrow{ font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.18em; color:var(--brass); text-transform:uppercase; margin-bottom:4px; }
+  .header h1{ font-size:28px; text-transform:uppercase; }
+  .header .sub{ color:var(--text-dim); font-size:13px; margin-top:4px; }
+  .header-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+
+  /* ---------- Buttons ---------- */
+  button{
+    font-family:'Inter', sans-serif; font-size:13px; font-weight:600;
+    background:var(--panel-alt); color:var(--text); border:1px solid var(--line);
+    padding:9px 16px; cursor:pointer; border-radius:2px;
+  }
+  button:hover{ border-color:var(--brass); color:var(--brass); }
+  button:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+  button.primary{ background:var(--brass); color:#16110A; border-color:var(--brass); }
+  button.primary:hover{ background:var(--brass-soft); color:#16110A; }
+  button.danger:hover{ border-color:var(--defeat); color:var(--defeat); }
+  button:disabled{ opacity:.4; cursor:not-allowed; }
+
+  /* ---------- Panel (signature: clipped corners like a crate stencil plate) ---------- */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    clip-path:polygon(0 0, calc(100% - var(--radius-cut)) 0, 100% var(--radius-cut), 100% 100%, var(--radius-cut) 100%, 0 calc(100% - var(--radius-cut)));
+    padding:18px 20px;
+    position:relative;
+  }
+  .panel .tag{
+    position:absolute; top:8px; left:0; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.12em;
+    color:var(--text-dim); text-transform:uppercase; padding-left:2px;
+  }
+
+  /* ---------- Drop zone ---------- */
+  .dropzone{
+    border:1.5px dashed var(--line); background:var(--panel);
+    padding:26px; text-align:center; margin-bottom:24px;
+    clip-path:polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+    cursor:pointer;
+  }
+  .dropzone.drag{ border-color:var(--brass); background:var(--panel-alt); }
+  .dropzone p{ margin:4px 0; color:var(--text-dim); font-size:13px; }
+  .dropzone strong{ color:var(--text); font-family:'Oswald',sans-serif; font-size:16px; letter-spacing:.03em; }
+  #fileInput{ display:none; }
+  .progress-wrap{ margin-top:14px; height:6px; background:var(--line-soft); width:100%; overflow:hidden; display:none; }
+  .progress-bar{ height:100%; width:0%; background:var(--brass); }
+  .progress-text{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text-dim); margin-top:6px; display:none; }
+
+  /* ---------- KPI grid ---------- */
+  .kpi-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:14px; margin-bottom:24px; }
+  .kpi{ padding-top:26px; }
+  .kpi .label{ font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.14em; color:var(--text-dim); text-transform:uppercase; }
+  .kpi .value{ font-family:'Oswald',sans-serif; font-size:32px; margin-top:4px; }
+  .kpi .value.victory{ color:var(--victory); }
+  .kpi .value.defeat{ color:var(--defeat); }
+
+  /* ---------- Filters ---------- */
+  .filters{ display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px; align-items:flex-end; }
+  .field{ display:flex; flex-direction:column; gap:5px; }
+  .field label{ font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.1em; color:var(--text-dim); text-transform:uppercase; }
+  .field select, .field input{
+    background:var(--panel-alt); color:var(--text); border:1px solid var(--line);
+    padding:8px 10px; font-size:13px; font-family:'Inter',sans-serif; border-radius:2px; min-width:140px;
+  }
+  .field select:focus-visible, .field input:focus-visible{ outline:2px solid var(--brass); outline-offset:1px; }
+
+  /* ---------- Charts grid ---------- */
+  .charts-grid{ display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:24px; }
+  .charts-grid .wide{ grid-column:1 / -1; }
+  .chart-box{ height:260px; padding-top:24px; }
+  .chart-box h3{ font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:10px; }
+  .chart-box canvas{ max-height:190px; }
+  .empty-state{ color:var(--text-dim); font-size:13px; text-align:center; padding:40px 10px; }
+
+  /* ---------- Table ---------- */
+  .table-wrap{ overflow-x:auto; }
+  table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td{ padding:9px 10px; text-align:left; border-bottom:1px solid var(--line-soft); white-space:nowrap; }
+  th{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); cursor:pointer; user-select:none; }
+  th:hover{ color:var(--brass); }
+  td.result-victory{ color:var(--victory); font-weight:600; }
+  td.result-defeat{ color:var(--defeat); font-weight:600; }
+  td.result-inconnue, td.result-égalité{ color:var(--draw); }
+  tr:hover td{ background:var(--panel-alt); }
+
+  .section-title{ display:flex; align-items:center; justify-content:space-between; margin:30px 0 14px; }
+  .section-title h2{ font-size:16px; text-transform:uppercase; letter-spacing:.04em; }
+  .section-title .count{ font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text-dim); }
+
+  .footer-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .log-box{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text-dim); margin-top:10px; max-height:100px; overflow-y:auto; }
+  #importInput{ display:none; }
+
+  /* ---------- Tabs ---------- */
+  .tabs{ display:flex; gap:26px; margin-bottom:24px; border-bottom:1px solid var(--line); }
+  .tab-btn{
+    background:transparent; border:none; border-bottom:2px solid transparent; border-radius:0;
+    padding:10px 2px; font-family:'Oswald',sans-serif; font-size:15px; text-transform:uppercase;
+    letter-spacing:.05em; color:var(--text-dim); cursor:pointer;
+  }
+  .tab-btn:hover{ color:var(--text); border-color:var(--line); }
+  .tab-btn.active{ color:var(--brass); border-bottom-color:var(--brass); }
+  .tab-btn:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+  .subnote{ color:var(--text-dim); font-size:12px; margin:-8px 0 16px; }
+
+  @media (max-width:760px){
+    .charts-grid{ grid-template-columns:1fr; }
+    #app{ padding:18px 14px 40px; }
+    .header h1{ font-size:22px; }
+  }
+</style>
+
+<div id="app">
+
+  <div class="header">
+    <div>
+      <div class="eyebrow">Journal de bord</div>
+      <h1>Salle des rapports</h1>
+    </div>
+    <div class="header-actions">
+      <button id="btnExportCsv">Exporter CSV</button>
+      <button id="btnExportJson">Sauvegarder (JSON)</button>
+      <button id="btnImportJson">Restaurer une sauvegarde</button>
+      <button id="btnReset" class="danger">Tout effacer</button>
+    </div>
+  </div>
+
+  <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Déposer des fichiers replay ou cliquer pour en choisir">
+    <strong>Dépose tes fichiers .wotreplay ici</strong>
+    <p>ou clique pour parcourir — les doublons sont détectés automatiquement</p>
+    <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="progress-text" id="progressText"></div>
+  </div>
+  <input type="file" id="fileInput" multiple accept=".wotreplay" />
+  <input type="file" id="importInput" accept="application/json,.json" />
+  <div class="log-box" id="logBox"></div>
+
+  <div id="dashboard" style="display:none;">
+
+    <div class="tabs" id="tabsNav">
+      <button class="tab-btn active" data-tab="player">Statistiques Joueur</button>
+      <button class="tab-btn" data-tab="global">Statistiques Globales</button>
+    </div>
+
+    <div id="tabPlayer">
+    <div class="kpi-grid">
+      <div class="panel kpi"><span class="tag">01</span><div class="label">Batailles</div><div class="value mono" id="kpiCount">0</div></div>
+      <div class="panel kpi"><span class="tag">02</span><div class="label">Taux de victoire</div><div class="value mono" id="kpiWinrate">0%</div></div>
+      <div class="panel kpi"><span class="tag">03</span><div class="label">Cumul moyen</div><div class="value mono" id="kpiCumulMoyen">0</div></div>
+      <div class="panel kpi"><span class="tag">04</span><div class="label">XP moyenne</div><div class="value mono" id="kpiXp">0</div></div>
+      <div class="panel kpi"><span class="tag">05</span><div class="label">Survie</div><div class="value mono" id="kpiSurvival">0%</div></div>
+      <div class="panel kpi"><span class="tag">06</span><div class="label">Kills moyens</div><div class="value mono" id="kpiKills">0</div></div>
+    </div>
+
+    <div class="filters">
+      <div class="field">
+        <label for="filterMap">Carte</label>
+        <select id="filterMap"><option value="">Toutes</option></select>
+      </div>
+      <div class="field">
+        <label for="filterVehicle">Char</label>
+        <select id="filterVehicle"><option value="">Tous</option></select>
+      </div>
+      <div class="field">
+        <label for="filterResult">Résultat</label>
+        <select id="filterResult">
+          <option value="">Tous</option>
+          <option value="victoire">Victoire</option>
+          <option value="défaite">Défaite</option>
+          <option value="égalité">Égalité</option>
+          <option value="inconnue">Inconnu</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="filterPremium">Statut</label>
+        <select id="filterPremium">
+          <option value="">Tous</option>
+          <option value="premium">Premium</option>
+          <option value="tech">Arbre technique</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="filterFrom">Depuis</label>
+        <input type="date" id="filterFrom" />
+      </div>
+      <div class="field">
+        <label for="filterTo">Jusqu'à</label>
+        <input type="date" id="filterTo" />
+      </div>
+      <div class="field">
+        <button id="btnClearFilters">Réinitialiser les filtres</button>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <h2>Mes Chars</h2>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="count" id="pVehicleCount"></span>
+        <button id="btnTogglePVehicles">Afficher tout</button>
+      </div>
+    </div>
+    <div class="filters">
+      <div class="field">
+        <label for="pFilterNation">Nation</label>
+        <select id="pFilterNation"><option value="">Toutes</option></select>
+      </div>
+      <div class="field">
+        <label for="pFilterType">Type</label>
+        <select id="pFilterType"><option value="">Tous</option></select>
+      </div>
+      <div class="field">
+        <label for="pFilterTier">Tier</label>
+        <select id="pFilterTier"><option value="">Tous</option></select>
+      </div>
+      <div class="field">
+        <label for="pFilterPremium">Statut</label>
+        <select id="pFilterPremium">
+          <option value="">Tous</option>
+          <option value="premium">Premium</option>
+          <option value="tech">Arbre technique</option>
+        </select>
+      </div>
+      <div class="field">
+        <button id="pBtnClearFilters">Réinitialiser les filtres</button>
+      </div>
+    </div>
+    <div class="panel table-wrap" style="margin-bottom:12px;">
+      <table>
+        <thead id="pVehicleHead">
+          <tr>
+            <th data-key="label">Char</th>
+            <th data-key="nation">Nation</th>
+            <th data-key="tier">Tier</th>
+            <th data-key="vType">Type</th>
+            <th data-key="premium">Premium</th>
+            <th data-key="count">Batailles</th>
+            <th data-key="winrate">Taux de victoire</th>
+            <th data-key="avgCombined">Cumul Moyen</th>
+            <th data-key="creditsSum">Crédits total</th>
+            <th data-key="avgCredits">Crédits moyen</th>
+          </tr>
+        </thead>
+        <tbody id="pVehicleTableBody"></tbody>
+      </table>
+    </div>
+    <p class="subnote">Clique sur le nom d'un char pour dérouler tes stats par carte.</p>
+
+    <div class="section-title">
+      <h2>Cartes</h2>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="count" id="pMapCount"></span>
+        <button id="btnTogglePMaps">Afficher tout</button>
+      </div>
+    </div>
+    <div class="panel table-wrap" style="margin-bottom:24px;">
+      <table>
+        <thead id="pMapHead">
+          <tr><th data-key="map">Carte</th><th data-key="count">Occurrences</th><th data-key="avgDuration">Durée moyenne</th><th data-key="avgScore1">Score moyen éq1</th><th data-key="avgScore2">Score moyen éq2</th></tr>
+        </thead>
+        <tbody id="pMapTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title">
+      <h2>Matchmaking</h2>
+      <span class="count">Filtre par carte, char et/ou tier pour voir l'écart de tiers typique.</span>
+    </div>
+    <div class="filters">
+      <div class="field">
+        <label for="pmmFilterMap">Carte</label>
+        <select id="pmmFilterMap"><option value="">Toutes</option></select>
+      </div>
+      <div class="field">
+        <label for="pmmFilterVehicle">Char</label>
+        <select id="pmmFilterVehicle"><option value="">Tous</option></select>
+      </div>
+      <div class="field">
+        <label for="pmmFilterTier">Tier</label>
+        <select id="pmmFilterTier"><option value="">Tous</option></select>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="panel kpi"><span class="tag">A</span><div class="label">Même tier (0)</div><div class="value mono" id="pmmZero">0</div></div>
+      <div class="panel kpi"><span class="tag">B</span><div class="label">+1 / -1</div><div class="value mono" id="pmmOne">0</div></div>
+      <div class="panel kpi"><span class="tag">C</span><div class="label">+2 / -2</div><div class="value mono" id="pmmTwo">0</div></div>
+    </div>
+    <div class="panel chart-box wide" style="margin-bottom:24px;"><span class="tag">Répartition</span><h3>Nombre de parties par écart de tiers</h3><canvas id="chartMatchmakingPlayer"></canvas></div>
+
+    <div class="section-title">
+      <h2>Détail des batailles</h2>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="count" id="tableCount"></span>
+        <button id="btnToggleTable">Afficher tout</button>
+      </div>
+    </div>
+    <div class="panel table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-key="dateObj">Date</th>
+            <th data-key="map">Carte</th>
+            <th data-key="vehicleLabel">Char</th>
+            <th data-key="vehiclePremium">Premium</th>
+            <th data-key="mode">Mode</th>
+            <th data-key="result">Résultat</th>
+            <th data-key="damageDealt">Dégâts</th>
+            <th data-key="kills">Frags</th>
+            <th data-key="xp">XP</th>
+            <th data-key="credits">Crédits</th>
+            <th>Score (éq1/éq2)</th>
+            <th data-key="survived">Survie</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    </div>
+
+    <div id="tabGlobal" style="display:none;">
+
+      <div class="kpi-grid">
+        <div class="panel kpi"><span class="tag">01</span><div class="label">Batailles complètes</div><div class="value mono" id="gkpiBattles">0</div></div>
+        <div class="panel kpi"><span class="tag">02</span><div class="label">Participations chars</div><div class="value mono" id="gkpiParticipations">0</div></div>
+        <div class="panel kpi"><span class="tag">03</span><div class="label">Chars uniques</div><div class="value mono" id="gkpiUniqueVehicles">0</div></div>
+        <div class="panel kpi"><span class="tag">04</span><div class="label">Cartes uniques</div><div class="value mono" id="gkpiUniqueMaps">0</div></div>
+        <div class="panel kpi"><span class="tag">05</span><div class="label">Premium moy. / partie</div><div class="value mono" id="gkpiPremiumAvg">0</div></div>
+      </div>
+      <p class="subnote">Ces statistiques cumulent <strong>tous les chars des deux équipes</strong> observés dans tes replays (pas seulement ton propre char), sur les batailles dont le résultat complet a pu être extrait.</p>
+
+      <div class="section-title">
+        <h2>Liste des Chars</h2>
+        <div style="display:flex; align-items:center; gap:14px;">
+          <span class="count" id="gVehicleCount"></span>
+          <button id="btnToggleVehicles">Afficher tout</button>
+        </div>
+      </div>
+      <div class="filters">
+        <div class="field">
+          <label for="gFilterNation">Nation</label>
+          <select id="gFilterNation"><option value="">Toutes</option></select>
+        </div>
+        <div class="field">
+          <label for="gFilterType">Type</label>
+          <select id="gFilterType"><option value="">Tous</option></select>
+        </div>
+        <div class="field">
+          <label for="gFilterTier">Tier</label>
+          <select id="gFilterTier"><option value="">Tous</option></select>
+        </div>
+        <div class="field">
+          <label for="gFilterPremium">Statut</label>
+          <select id="gFilterPremium">
+            <option value="">Tous</option>
+            <option value="premium">Premium</option>
+            <option value="tech">Arbre technique</option>
+          </select>
+        </div>
+        <div class="field">
+          <button id="gBtnClearFilters">Réinitialiser les filtres</button>
+        </div>
+      </div>
+      <div class="panel table-wrap" style="margin-bottom:12px;">
+        <table>
+          <thead id="gVehicleHead">
+            <tr>
+              <th data-key="label">Char</th>
+              <th data-key="nation">Nation</th>
+              <th data-key="tier">Tier</th>
+              <th data-key="vType">Type</th>
+              <th data-key="premium">Premium</th>
+              <th data-key="count">Occurrences</th>
+              <th data-key="winrate">Taux de victoire</th>
+              <th data-key="avgCombined">Cumul Moyen</th>
+            </tr>
+          </thead>
+          <tbody id="gVehicleTableBody"></tbody>
+        </table>
+      </div>
+      <p class="subnote">Clique sur le nom d'un char pour dérouler son top 5 des cartes où il cumule le plus de dégâts + assistance en moyenne.</p>
+
+      <div class="charts-grid">
+        <div class="panel chart-box"><span class="tag">Parc</span><h3>Chars par nation</h3><canvas id="chartNation"></canvas></div>
+        <div class="panel chart-box"><span class="tag">Parc</span><h3>Chars par type</h3><canvas id="chartVType"></canvas></div>
+        <div class="panel chart-box wide"><span class="tag">Parc</span><h3>Chars par tier</h3><canvas id="chartTier"></canvas></div>
+      </div>
+
+      <div class="section-title">
+        <h2>Matchmaking</h2>
+        <span class="count">Écart de tiers observé entre les chars présents dans chaque bataille.</span>
+      </div>
+      <div class="filters">
+        <div class="field">
+          <label for="gmmFilterTier">Filtrer par tier</label>
+          <select id="gmmFilterTier"><option value="">Tous</option></select>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="panel kpi"><span class="tag">A</span><div class="label">Même tier (0)</div><div class="value mono" id="mmZero">0</div></div>
+        <div class="panel kpi"><span class="tag">B</span><div class="label">+1 / -1</div><div class="value mono" id="mmOne">0</div></div>
+        <div class="panel kpi"><span class="tag">C</span><div class="label">+2 / -2</div><div class="value mono" id="mmTwo">0</div></div>
+      </div>
+      <div class="panel chart-box wide" style="margin-bottom:24px;"><span class="tag">Répartition</span><h3>Nombre de parties par écart de tiers</h3><canvas id="chartMatchmaking"></canvas></div>
+
+      <div class="section-title">
+        <h2>Cartes</h2>
+        <div style="display:flex; align-items:center; gap:14px;">
+          <span class="count" id="gMapCount"></span>
+          <button id="btnToggleMaps">Afficher tout</button>
+        </div>
+      </div>
+      <div class="panel table-wrap" style="margin-bottom:24px;">
+        <table>
+          <thead id="gMapHead">
+            <tr><th data-key="map">Carte</th><th data-key="count">Occurrences</th><th data-key="avgDuration">Durée moyenne</th><th data-key="avgScore1">Score moyen éq1</th><th data-key="avgScore2">Score moyen éq2</th></tr>
+          </thead>
+          <tbody id="gMapTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="section-title">
+        <h2>Taux de victoire par équipe / carte</h2>
+        <span class="count">Chaque bataille compte pour l'équipe 1 <em>et</em> l'équipe 2, indépendamment du camp du joueur qui a enregistré le replay.</span>
+      </div>
+      <div class="charts-grid">
+        <div class="panel chart-box wide"><span class="tag">Spawn</span><h3>Taux de victoire — équipe 1 vs équipe 2</h3><canvas id="chartSpawn"></canvas></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="empty-state" id="emptyState">Aucun replay analysé pour l'instant — dépose tes fichiers ci-dessus pour démarrer.</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  function loadScript(src){
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("Impossible de charger " + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Reference tables (best-effort, not exhaustive)
+  // ---------------------------------------------------------------------
+  const NATIONS = {
+    france:"France", usa:"États-Unis", ussr:"URSS", germany:"Allemagne",
+    uk:"Royaume-Uni", china:"Chine", japan:"Japon", sweden:"Suède",
+    poland:"Pologne", italy:"Italie", czech:"Tchécoslovaquie"
+  };
+  // Base de correspondance tag technique -> nom commercial / statut premium (source: tanks.json fourni par l'utilisateur)
+  const TANKS_DB = {"china-Ch06_Renault_NC31":["Renault NC-31",false,1,"Léger","Chine"],"china-Ch30_T-26G_FT":["T-26G FT",false,2,"Destructeur","Chine"],"china-Ch60_Vickers_TypeB":["Vickers 6 ton",true,2,"Léger","Chine"],"china-Ch07_Vickers_MkE_Type_BT26":["Vickers Mk. E Type B",false,2,"Léger","Chine"],"china-Ch31_M3G_FT":["M3G FT",false,3,"Destructeur","Chine"],"china-Ch08_Type97_Chi_Ha":["Type 2597 Chi-Ha",false,3,"Léger","Chine"],"china-Ch09_M5":["M5A1 Stuart",false,4,"Léger","Chine"],"china-Ch32_SU-76G_FT":["SU-76G FT",false,4,"Destructeur","Chine"],"china-Ch33_60G_FT":["60G FT",false,5,"Destructeur","Chine"],"china-Ch21_T34":["Type T-34",false,5,"Moyen","Chine"],"china-Ch15_59_16":["59-16",false,6,"Léger","Chine"],"china-Ch20_Type58":["Type 58",false,6,"Moyen","Chine"],"china-Ch24_Type64":["Type 64",true,6,"Léger","Chine"],"china-Ch34_WZ131G_FT":["WZ-131G FT",false,6,"Destructeur","Chine"],"china-Ch51_BZ_58":["BZ-58",false,7,"Lourd","Chine"],"china-Ch10_IS2":["IS-2",false,7,"Lourd","Chine"],"china-Ch04_T34_1":["T-34-1",false,7,"Moyen","Chine"],"china-Ch35_T-34-2G_FT":["T-34-2G FT",false,7,"Destructeur","Chine"],"china-Ch02_Type62":["Type 62",true,7,"Léger","Chine"],"china-Ch16_WZ_131":["WZ-131",false,7,"Léger","Chine"],"china-Ch11_110":["110",false,8,"Lourd","Chine"],"china-Ch23_112":["112",true,8,"Lourd","Chine"],"china-Ch23_112_FL":["112 FL",true,8,"Lourd","Chine"],"china-Ch43_WZ_122_2":["122 TM",true,8,"Moyen","Chine"],"china-Ch26_59_Patton":["59-Patton",true,8,"Moyen","Chine"],"china-Ch50_BZ_166":["BZ-166",false,8,"Lourd","Chine"],"china-Ch47_BZ_176":["BZ-176",true,8,"Lourd","Chine"],"china-Ch56_BZ_74_1":["BZ-74-1",true,8,"Lourd","Chine"],"china-Ch42_WalkerBulldog_M41D":["M41D",true,8,"Léger","Chine"],"china-Ch05_T34_2":["T-34-2",false,8,"Moyen","Chine"],"china-Ch14_T34_3":["T-34-3",true,8,"Moyen","Chine"],"china-Ch01_Type59":["Type 59",true,8,"Moyen","Chine"],"china-Ch65_Type59_IC4_3DSt":["Type 59 First Warrior",true,8,"Moyen","Chine"],"china-Ch01_Type59_Gold":["Type 59 G",true,8,"Moyen","Chine"],"china-Ch03_WZ-111":["WZ-111",true,8,"Lourd","Chine"],"china-Ch03_WZ_111_A":["WZ-111 Alpine Tiger",true,8,"Lourd","Chine"],"china-Ch58_111_Vz51":["WZ-111 model 6",true,8,"Lourd","Chine"],"china-Ch36_WZ111_1G_FT":["WZ-111-1G FT",false,8,"Destructeur","Chine"],"china-Ch46_113_140":["WZ-113-II",true,8,"Lourd","Chine"],"china-Ch39_WZ120_1G_FT":["WZ-120-1G FT",true,8,"Destructeur","Chine"],"china-Ch39_WZ120_1G_FT_FL":["WZ-120-1G FT FL",true,8,"Destructeur","Chine"],"china-Ch17_WZ131_1_WZ132":["WZ-132",false,8,"Léger","Chine"],"china-Ch17_WZ131_1_WZ132_FL":["WZ-132 FL",true,8,"Léger","Chine"],"china-Ch59_BZ58_2":["BZ-58-2",true,9,"Lourd","Chine"],"china-Ch49_BZ_68":["BZ-68",false,9,"Lourd","Chine"],"china-Ch61_DZT_159":["DZT-159",true,9,"Moyen","Chine"],"china-Ch61_DZT_159_CFE_A":["DZT-159 Dragon's Soul",true,9,"Moyen","Chine"],"china-Ch12_111_1_2_3":["WZ-111 model 1-4",false,9,"Lourd","Chine"],"china-Ch12_111_1_2_3_FL":["WZ-111 model 1-4 FL",true,9,"Lourd","Chine"],"china-Ch37_WZ111G_FT":["WZ-111G FT",false,9,"Destructeur","Chine"],"china-Ch45_WZ_114":["WZ-114",true,9,"Lourd","Chine"],"china-Ch18_WZ-120":["WZ-120",false,9,"Moyen","Chine"],"china-Ch40_WZ120G_FT":["WZ-120G FT",true,9,"Destructeur","Chine"],"china-Ch28_WZ_132A":["WZ-132A",false,9,"Léger","Chine"],"china-Ch63_Yong_Bing":["Yong Bing",true,9,"Lourd","Chine"],"china-Ch66_121_2_Ziqiang":["Ziqiang",true,9,"Moyen","Chine"],"china-Ch22_113":["113",false,10,"Lourd","Chine"],"china-Ch22_113_Beijing_Opera":["113 Beijing Opera",true,10,"Lourd","Chine"],"china-Ch44_114_SP2":["114 SP2",true,10,"Destructeur","Chine"],"china-Ch52_WZ_122_6_F3":["116-F3",true,10,"Lourd","Chine"],"china-Ch19_121":["121",false,10,"Moyen","Chine"],"china-Ch25_121_mod_1971B":["121B",true,10,"Moyen","Chine"],"china-Ch54_BZ_72_1":["BZ-72-1",true,10,"Lourd","Chine"],"china-Ch48_BZ_75":["BZ-75",false,10,"Lourd","Chine"],"china-Ch57_BZT_70":["BZT-70",true,10,"Lourd","Chine"],"china-Ch62_BZ_75_M":["Divine Valor",true,10,"Lourd","Chine"],"china-Ch25_121_mod_1971B_MK":["Monkey King",true,10,"Moyen","Chine"],"china-Ch41_WZ_111_QL":["WZ-111 Qilin",true,10,"Lourd","Chine"],"china-Ch41_WZ_111_5A":["WZ-111 model 5A",false,10,"Lourd","Chine"],"china-Ch38_WZ113G_FT":["WZ-113G FT",false,10,"Destructeur","Chine"],"china-Ch29_Type_62C_prot":["WZ-132-1",false,10,"Léger","Chine"],"china-Ch67_BZ_79":["BZ-79",false,11,"Lourd","Chine"],"china-Ch70_PTZ_78":["PTZ-78",false,11,"Destructeur","Chine"],"czech-Cz06_Kolohousenka":["Kolohousenka",false,1,"Léger","Tchécoslovaquie"],"czech-Cz03_LT_vz35":["LT vz. 35",false,2,"Léger","Tchécoslovaquie"],"czech-Cz10_LT_vz38":["LT vz. 38",false,3,"Léger","Tchécoslovaquie"],"czech-Cz29_Pzw_39":["Panzerwagen 39",true,3,"Léger","Tchécoslovaquie"],"czech-Cz11_V_8_H":["ST vz. 39",false,4,"Moyen","Tchécoslovaquie"],"czech-Cz22_Skoda_T_15A":["Škoda T 15A",true,4,"Léger","Tchécoslovaquie"],"czech-Cz09_T_24":["Škoda T 24",false,5,"Moyen","Tchécoslovaquie"],"czech-Cz08_T_25":["Škoda T 25",false,6,"Moyen","Tchécoslovaquie"],"czech-Cz01_Skoda_T40":["Škoda T 40",true,6,"Moyen","Tchécoslovaquie"],"czech-Cz05_T34_100":["Konštrukta T-34/100",false,7,"Moyen","Tchécoslovaquie"],"czech-Cz19_Vz_44_1":["Vz. 44-1",false,7,"Lourd","Tchécoslovaquie"],"czech-Cz23_Skoda_T_17":["Škoda T 17",false,7,"Léger","Tchécoslovaquie"],"czech-Cz15_Skoda_T-45_Prem":["Škoda T 45",true,7,"Lourd","Tchécoslovaquie"],"czech-Cz14_Skoda_T-56_WT24_3Dst":["Projekt ION",true,8,"Lourd","Tchécoslovaquie"],"czech-Cz38_SZDV_vz50":["SZDV Vz. 50",true,8,"Destructeur","Tchécoslovaquie"],"czech-Cz20_ShPTK_TVP_100_mm":["ShPTK-TVP 100",true,8,"Destructeur","Tchécoslovaquie"],"czech-Cz18_TNH_105_1000":["TNH 105/1000",false,8,"Lourd","Tchécoslovaquie"],"czech-Cz07_TVP_46":["TVP VTU Koncept",false,8,"Moyen","Tchécoslovaquie"],"czech-Cz24_Vz_64_Blesk":["Vz. 64 Blesk",false,8,"Léger","Tchécoslovaquie"],"czech-Cz33_Vz_68_Squall":["Vz. 68 Squall",true,8,"Léger","Tchécoslovaquie"],"czech-Cz13_T_27":["Škoda T 27",true,8,"Moyen","Tchécoslovaquie"],"czech-Cz14_Skoda_T-56":["Škoda T 56",true,8,"Lourd","Tchécoslovaquie"],"czech-Cz20_ShPTK_TVP_100_mm_CO":["Šotek",true,8,"Destructeur","Tchécoslovaquie"],"czech-Cz28_LPT_67_Selma":["LPT-67 Šelma",false,9,"Léger","Tchécoslovaquie"],"czech-Cz37_SDT_58_Vlkodav":["SDT-58 Vlkodav",true,9,"Moyen","Tchécoslovaquie"],"czech-Cz30_TBT":["TBT",true,9,"Lourd","Tchécoslovaquie"],"czech-Cz16_TNH_T_vz51":["TNH T Vz. 51",false,9,"Lourd","Tchécoslovaquie"],"czech-Cz35_T56_G":["TT-130M",true,9,"Lourd","Tchécoslovaquie"],"czech-Cz32_Vz_58_Koncept":["Vz. 58 Medvěd",true,9,"Lourd","Tchécoslovaquie"],"czech-Cz43_Ogar":["ZŤS Vz.63-1 Ogar",true,9,"Moyen","Tchécoslovaquie"],"czech-Cz02_TVP_T50":["Škoda T 50",false,9,"Moyen","Tchécoslovaquie"],"czech-Cz40_DBV_152":["DBV-152",true,10,"Destructeur","Tchécoslovaquie"],"czech-Cz04_T50_51":["TVP T 50/51",false,10,"Moyen","Tchécoslovaquie"],"czech-Cz17_Vz_55":["Vz. 55",false,10,"Lourd","Tchécoslovaquie"],"czech-Cz17_Vz_55_CN":["Vz. 55 Gothic Warrior",true,10,"Lourd","Tchécoslovaquie"],"czech-Cz21_Vz_60S_Dravec":["Vz. 60S Dravec",true,10,"Lourd","Tchécoslovaquie"],"czech-Cz34_Vz_71_Tesak":["Vz. 71 Tesák",false,10,"Léger","Tchécoslovaquie"],"france-F01_RenaultFT":["Renault FT",false,1,"Léger","France"],"france-F111_AM39_Gendron_Somua":["AM 39 Gendron-Somua",true,2,"Léger","France"],"france-F42_AMR_35":["AMR 35",true,2,"Léger","France"],"france-F39_AMR_P103":["AMR P.103",true,2,"Léger","France"],"france-F02_D1":["D1",false,2,"Léger","France"],"france-F50_FCM36_20t":["FCM 36",false,2,"Léger","France"],"france-F12_Hotchkiss_H35":["Hotchkiss H35",false,2,"Léger","France"],"france-F20_RenaultBS":["Renault FT 75 BS",false,2,"Artillerie","France"],"france-F30_RenaultFT_AC":["Renault FT AC",false,2,"Destructeur","France"],"france-F49_RenaultR35":["Renault R35",false,2,"Léger","France"],"france-F138_Renault_R35_FCM_36":["Renault R35/FCM 36",true,2,"Léger","France"],"france-F13_AMX38":["AMX 38",false,3,"Léger","France"],"france-F03_D2":["D2",false,3,"Moyen","France"],"france-F77_FCM_2C":["FCM 2C",true,3,"Lourd","France"],"france-F27_FCM_36Pak40":["FCM 36 Pak 40",true,3,"Destructeur","France"],"france-F21_Lorraine39_L_AM":["Lorraine 39L AM",false,3,"Artillerie","France"],"france-F52_RenaultUE57":["Renault UE 57",false,3,"Destructeur","France"],"france-F44_Somua_S35":["Somua S35",false,3,"Moyen","France"],"france-F66_AMX_Ob_Am105":["AMX 105 AM mle. 47",false,4,"Artillerie","France"],"france-F14_AMX40":["AMX 40",false,4,"Léger","France"],"france-F04_B1":["B1",false,4,"Lourd","France"],"france-F70_SARL42":["SARL 42",false,4,"Moyen","France"],"france-F32_Somua_Sau_40":["Somua SAu 40",false,4,"Destructeur","France"],"france-F28_105_leFH18B2":["105 leFH18B2",true,5,"Artillerie","France"],"france-F124_AMX_13FL11":["AMX 13 (FL 11)",true,5,"Léger","France"],"france-F22_AMX_105AM":["AMX 13 105 AM mle. 50",false,5,"Artillerie","France"],"france-F62_ELC_AMX":["AMX ELC bis",false,5,"Léger","France"],"france-F05_BDR_G1B":["BDR G1 B",false,5,"Lourd","France"],"france-F112_M10_RBFM":["M10 RBFM",true,5,"Destructeur","France"],"france-F11_Renault_G1R":["Renault G1",false,5,"Moyen","France"],"france-F33_S_35CA":["S35 CA",false,5,"Destructeur","France"],"france-F15_AMX_12t":["AMX 12 t",false,6,"Léger","France"],"france-F23_AMX_13F3AM":["AMX 13 F3 AM",false,6,"Artillerie","France"],"france-F127_AMX_ELC_901":["AMX ELC 901",true,6,"Léger","France"],"france-F06_ARL_44":["ARL 44",false,6,"Lourd","France"],"france-F34_ARL_V39":["ARL V39",false,6,"Destructeur","France"],"france-F113_Bretagne_Panther":["Bretagne Panther",true,6,"Moyen","France"],"france-F129_ARL_44_BPXIV":["Char de transition",true,6,"Lourd","France"],"france-F85_M4A1_FL10":["M4A1 FL 10",true,6,"Moyen","France"],"france-F109_AMD_Panhard_178B":["Panhard AMD 178B",false,6,"Léger","France"],"france-F69_AMX13_57_100":["AMX 13 57",true,7,"Léger","France"],"france-F69_AMX13_57_100_GrandFinal":["AMX 13 57 GF",true,7,"Léger","France"],"france-F16_AMX_13_75":["AMX 13 75",false,7,"Léger","France"],"france-F35_AMX_AC_Mle1946":["AMX AC mle. 46",false,7,"Destructeur","France"],"france-F07_AMX_M4_1945":["AMX M4 mle. 45",false,7,"Lourd","France"],"france-F107_Hotchkiss_EBR":["Hotchkiss EBR",false,7,"Léger","France"],"france-F24_Lorraine155_50":["Lorraine 155 mle. 50",false,7,"Artillerie","France"],"france-F08_AMX_50_100":["AMX 50 100",false,8,"Lourd","France"],"france-F81_Char_de_65t":["AMX 65 t",false,8,"Lourd","France"],"france-F36_AMX_AC_Mle1948":["AMX AC mle. 48",false,8,"Destructeur","France"],"france-F36_AMX_AC_Mle1948_FL":["AMX AC mle. 48 FL",true,8,"Destructeur","France"],"france-F89_Canon_dassaut_de_105":["AMX Canon d'assaut 105",true,8,"Destructeur","France"],"france-F68_AMX_Chasseur_de_char_46":["AMX Chasseur de chars",true,8,"Moyen","France"],"france-F74_AMX_M4_1949":["AMX M4 mle. 49",true,8,"Lourd","France"],"france-F74_AMX_M4_1949_FL":["AMX M4 mle. 49 FL",true,8,"Lourd","France"],"france-F74_AMX_M4_1949_Liberte":["AMX M4 mle. 49 Liberté",true,8,"Lourd","France"],"france-F117_Alt_Proto_AMX_30":["AltProto AMX 30",true,8,"Moyen","France"],"france-F87_Batignolles-Chatillon_12t":["Bat.-Châtillon 12 t",false,8,"Léger","France"],"france-F116_Bat_Chatillon_Bourrasque":["Bat.-Châtillon Bourrasque",true,8,"Moyen","France"],"france-F131_Brennos":["Brennos",true,8,"Lourd","France"],"france-F97_ELC_EVEN_90":["ELC EVEN 90",true,8,"Léger","France"],"france-F97_ELC_EVEN_90_FL":["ELC EVEN 90 FL",true,8,"Léger","France"],"france-F65_FCM_50t":["FCM 50 t",true,8,"Lourd","France"],"france-F134_Lorraine_120_Alby":["Lorraine 120 Alby",true,8,"Destructeur","France"],"france-F25_Lorraine155_51":["Lorraine 155 mle. 51",false,8,"Artillerie","France"],"france-F19_Lorraine40t":["Lorraine 40 t",true,8,"Moyen","France"],"france-F73_M4A1_Revalorise":["M4A1 Revalorisé",true,8,"Moyen","France"],"france-F73_M4A1_Revalorise_FL":["M4A1 Revalorisé FL",true,8,"Moyen","France"],"france-F116_Bat_Chatillon_Bourrasque_DV":["Miel",true,8,"Moyen","France"],"france-F110_Lynx_6x6":["Panhard AML Lynx 6x6",false,8,"Léger","France"],"france-F106_Panhard_EBR_75_Mle1954":["Panhard EBR 75 (FL 10)",true,8,"Léger","France"],"france-F128_SFAC_105":["SFAC 105",true,8,"Destructeur","France"],"france-F84_Somua_SM":["Somua SM",true,8,"Lourd","France"],"france-F17_AMX_13_90":["AMX 13 90",false,9,"Léger","France"],"france-F71_AMX_30_prototype":["AMX 30 1er prototype",false,9,"Moyen","France"],"france-F09_AMX_50_120":["AMX 50 120",false,9,"Lourd","France"],"france-F37_AMX50_Foch":["AMX 50 Foch",false,9,"Destructeur","France"],"france-F83_AMX_M4_Mle1949_Bis":["AMX M4 mle. 51",false,9,"Lourd","France"],"france-F83_AMX_M4_Mle1949_Bis_FL":["AMX M4 mle. 51 FL",true,9,"Lourd","France"],"france-F67_Bat_Chatillon155_55":["Bat.-Châtillon 155 55",false,9,"Artillerie","France"],"france-F75_Char_de_25t":["Bat.-Châtillon 25 t AP",false,9,"Moyen","France"],"france-F114_Projet_4_1":["Char Futur 4",true,9,"Moyen","France"],"france-F118_Char_Mle_75":["Char Mle. 75",true,9,"Léger","France"],"france-F119_Char_Murat":["Char Murat",true,9,"Moyen","France"],"france-F123_ERAC_105_Proto":["ERAC 105 Proto",true,9,"Léger","France"],"france-F140_Fantome":["Fantôme",true,9,"Moyen","France"],"france-F137_LEOX":["Leox",true,9,"Moyen","France"],"france-F115_Lorraine_50t":["Lorraine 50 t",true,9,"Lourd","France"],"france-F100_Panhard_EBR_90":["Panhard EBR 90",false,9,"Léger","France"],"france-F120_Projet_Louis":["Projet Louis",true,9,"Léger","France"],"france-F130_Sentinelle":["Sentinelle",true,9,"Lourd","France"],"france-F139_Terrifiant":["Terrifiant",true,9,"Lourd","France"],"france-F122_VCS_6x6_TS90":["VCS 6x6 TS 90",true,9,"Léger","France"],"france-F132_Vercingetorix":["Vercingétorix",true,9,"Moyen","France"],"france-F88_AMX_13_105":["AMX 13 105",false,10,"Léger","France"],"france-F72_AMX_30":["AMX 30 B",false,10,"Moyen","France"],"france-F10_AMX_50B":["AMX 50 B",false,10,"Lourd","France"],"france-F64_AMX_50Fosh_155":["AMX 50 Foch (155)",true,10,"Destructeur","France"],"france-F64_AMX_50Fosh_B":["AMX 50 Foch B",false,10,"Destructeur","France"],"france-F82_AMX_M4_Mle1949_Ter":["AMX M4 mle. 54",false,10,"Lourd","France"],"france-F38_Bat_Chatillon155_58":["Bat.-Châtillon 155 58",false,10,"Artillerie","France"],"france-F18_Bat_Chatillon25t":["Bat.-Châtillon 25 t",false,10,"Moyen","France"],"france-F108_Panhard_EBR_105":["Panhard EBR 105",false,10,"Léger","France"],"france-F136_AMX_67_Imbattable":["AMX 67 Imbattable",false,11,"Lourd","France"],"france-F135_AS_XX_40_t":["AS-XX 40 t",false,11,"Moyen","France"],"france-F143_Fauteur":["Fauteur",false,11,"Lourd","France"],"germany-G12_Ltraktor":["Leichttraktor",false,1,"Léger","Allemagne"],"germany-G93_GW_Mk_VIe":["G.Pz. Mk. VI (e)",false,2,"Artillerie","Allemagne"],"germany-G139_MKA":["MKA",true,2,"Léger","Allemagne"],"germany-G21_PanzerJager_I":["Panzerjäger I",false,2,"Destructeur","Allemagne"],"germany-G07_Pz35t":["Pz.Kpfw. 35 (t)",false,2,"Léger","Allemagne"],"germany-G160_Pz_Kpfw_35_R_mit_T_26_Turm":["Pz.Kpfw. 35 R",true,2,"Léger","Allemagne"],"germany-G33_H39_captured":["Pz.Kpfw. 38H 735 (f)",true,2,"Léger","Allemagne"],"germany-G53_PzI":["Pz.Kpfw. I",false,2,"Léger","Allemagne"],"germany-G06_PzII":["Pz.Kpfw. II",false,2,"Léger","Allemagne"],"germany-G108_PzKpfwII_AusfD":["Pz.Kpfw. II Ausf. D",true,2,"Léger","Allemagne"],"germany-G117_Toldi_III":["43 M. Toldi III",true,3,"Léger","Allemagne"],"germany-G100_Gtraktor_Krupp":["Großtraktor - Krupp",true,3,"Moyen","Allemagne"],"germany-G20_Marder_II":["Marder II",false,3,"Destructeur","Allemagne"],"germany-G08_Pz38t":["Pz.Kpfw. 38 (t)",false,3,"Léger","Allemagne"],"germany-G63_PzI_ausf_C":["Pz.Kpfw. I Ausf. C",false,3,"Léger","Allemagne"],"germany-G82_Pz_II_AusfG":["Pz.Kpfw. II Ausf. G",false,3,"Léger","Allemagne"],"germany-G36_PzII_J":["Pz.Kpfw. II Ausf. J",true,3,"Léger","Allemagne"],"germany-G102_Pz_III":["Pz.Kpfw. III Ausf. E",false,3,"Léger","Allemagne"],"germany-G83_Pz_IV_AusfA":["Pz.Kpfw. IV Ausf. A",false,3,"Moyen","Allemagne"],"germany-G161_Pz_Kpfw_M15_38_t":["Pz.Kpfw. M 15",true,3,"Léger","Allemagne"],"germany-G34_S35_captured":["Pz.Kpfw. S35 739 (f)",true,3,"Moyen","Allemagne"],"germany-G50_T-15":["Pz.Kpfw. T 15",true,3,"Léger","Allemagne"],"germany-G175_Rheinmetall_Begleitwagen":["Rheinmetall Begleitwagen",true,3,"Moyen","Allemagne"],"germany-G179_Straussler_V4":["Straussler V–4/40",true,3,"Léger","Allemagne"],"germany-G11_Bison_I":["Sturmpanzer I Bison",false,3,"Artillerie","Allemagne"],"germany-G19_Wespe":["Wespe",false,3,"Artillerie","Allemagne"],"germany-G90_DW_II":["Durchbruchswagen 2",false,4,"Lourd","Allemagne"],"germany-G09_Hetzer":["Jagdpanzer 38(t) Hetzer",false,4,"Destructeur","Allemagne"],"germany-G39_Marder_III":["Marder 38T",false,4,"Destructeur","Allemagne"],"germany-G52_Pz38_NA":["Pz.Kpfw. 38 (t) n.A.",false,4,"Léger","Allemagne"],"germany-G35_B-1bis_captured":["Pz.Kpfw. B2 740 (f)",true,4,"Lourd","Allemagne"],"germany-G25_PzII_Luchs":["Pz.Kpfw. II Luchs",false,4,"Léger","Allemagne"],"germany-G10_PzIII_AusfJ":["Pz.Kpfw. III Ausf. J",false,4,"Moyen","Allemagne"],"germany-G80_Pz_IV_AusfD":["Pz.Kpfw. IV Ausf. D",false,4,"Moyen","Allemagne"],"germany-G151_Pz_Sfl_IC":["Pz.Sfl. IC",true,4,"Destructeur","Allemagne"],"germany-G95_Pz_Sfl_IVb":["Pz.Sfl. IVb",false,4,"Artillerie","Allemagne"],"germany-G101_StuG_III":["StuG III Ausf. B",false,4,"Destructeur","Allemagne"],"germany-G22_Sturmpanzer_II":["Sturmpanzer II",false,4,"Artillerie","Allemagne"],"germany-G86_VK2001DB":["VK 20.01 (D)",false,4,"Moyen","Allemagne"],"germany-G173_BT42_DIT":["BT-42 Jatkosota HS",true,5,"Léger","Allemagne"],"germany-G23_Grille":["Grille",false,5,"Artillerie","Allemagne"],"germany-G124_Pz_Kpfw_38_K":["Pz.Kpfw. 38 (K)",true,5,"Moyen","Allemagne"],"germany-G107_PzKpfwIII_AusfK":["Pz.Kpfw. III Ausf. K",true,5,"Moyen","Allemagne"],"germany-G28_PzIII_IV":["Pz.Kpfw. III/IV",false,5,"Moyen","Allemagne"],"germany-G170_PzKpfwIV_Ausf_F2":["Pz.Kpfw. IV Ausf. F2",true,5,"Moyen","Allemagne"],"germany-G81_Pz_IV_AusfH":["Pz.Kpfw. IV Ausf. H",false,5,"Moyen","Allemagne"],"germany-G81_Pz_IV_AusfH_GuP":["Pz.Kpfw. IV Ausf. H Ankou",true,5,"Moyen","Allemagne"],"germany-G70_PzIV_Hydro":["Pz.Kpfw. IV hydrostat.",true,5,"Moyen","Allemagne"],"germany-G163_Pz_Kpfw_KW_Ir_mit_75mm_kwk40":["Pz.Kpfw. KW I (r)",true,5,"Lourd","Allemagne"],"germany-G46_T-25":["Pz.Kpfw. T 25",true,5,"Moyen","Allemagne"],"germany-G32_PzV_PzIV":["Pz.Kpfw. V/IV",true,5,"Moyen","Allemagne"],"germany-G32_PzV_PzIV_ausf_Alfa":["Pz.Kpfw. V/IV Alpha",true,5,"Moyen","Allemagne"],"germany-G76_Pz_Sfl_IVc":["Pz.Sfl. IVc",false,5,"Destructeur","Allemagne"],"germany-G191_StuG_IIIF_CFE_A":["StuG III Ausf. F Kabasan",true,5,"Destructeur","Allemagne"],"germany-G05_StuG_40_AusfG":["StuG III Ausf. G",false,5,"Destructeur","Allemagne"],"germany-G104_Stug_IV":["StuG IV",true,5,"Destructeur","Allemagne"],"germany-G116_Turan_III_prot":["Turán III prototípus",true,5,"Moyen","Allemagne"],"germany-G26_VK1602":["VK 16.02 Leopard",false,5,"Léger","Allemagne"],"germany-G13_VK3001H":["VK 30.01 (H)",false,5,"Moyen","Allemagne"],"germany-G122_VK6501H":["VK 65.01 (H)",true,5,"Lourd","Allemagne"],"germany-G41_DickerMax":["Dicker Max",true,6,"Destructeur","Allemagne"],"germany-G02_Hummel":["Hummel",false,6,"Artillerie","Allemagne"],"germany-G17_JagdPzIV":["Jagdpanzer IV",false,6,"Destructeur","Allemagne"],"germany-G40_Nashorn":["Nashorn",false,6,"Destructeur","Allemagne"],"germany-G77_PzIV_Schmalturm":["Pz.Kpfw. IV Schmalturm",true,6,"Moyen","Allemagne"],"germany-G136_Tiger_131":["Tiger 131",true,6,"Lourd","Allemagne"],"germany-G66_VK2801":["VK 28.01",false,6,"Léger","Allemagne"],"germany-G158_VK2801_105_SPXXI":["VK 28.01 mit 10,5 cm L/28",true,6,"Léger","Allemagne"],"germany-G87_VK3002DB_V1":["VK 30.01 (D)",false,6,"Moyen","Allemagne"],"germany-G27_VK3001P":["VK 30.01 (P)",false,6,"Lourd","Allemagne"],"germany-G96_VK3002M":["VK 30.02 (M)",false,6,"Moyen","Allemagne"],"germany-G15_VK3601H":["VK 36.01 (H)",false,6,"Lourd","Allemagne"],"germany-G85_Auf_Panther":["Aufklärungspanzer Panther",true,7,"Léger","Allemagne"],"germany-G48_E-25":["E 25",true,7,"Destructeur","Allemagne"],"germany-G49_G_Panther":["G.W. Panther",false,7,"Artillerie","Allemagne"],"germany-G18_JagdPanther":["Jagdpanther",false,7,"Destructeur","Allemagne"],"germany-G109_Steyr_WT":["Krupp-Steyr Waffenträger",true,7,"Destructeur","Allemagne"],"germany-G03_PzV_Panther":["Panther",false,7,"Moyen","Allemagne"],"germany-G78_Panther_M10":["Panther/M10",true,7,"Moyen","Allemagne"],"germany-G113_SP_I_C":["Spähpanzer SP I C",false,7,"Léger","Allemagne"],"germany-G43_Sturer_Emil":["Sturer Emil",false,7,"Destructeur","Allemagne"],"germany-G57_PzVI_Tiger_P":["Tiger (P)",false,7,"Lourd","Allemagne"],"germany-G04_PzVI_Tiger_I":["Tiger I",false,7,"Lourd","Allemagne"],"germany-G172_PzVIB_Tiger_II_DIT":["Tiger II Kuromorimine",true,7,"Lourd","Allemagne"],"germany-G24_VK3002DB":["VK 30.02 (D)",false,7,"Moyen","Allemagne"],"germany-G118_VK4503":["VK 45.03",true,7,"Lourd","Allemagne"],"germany-G65_JagdTiger_SdKfz_185":["8,8 cm Pak 43 Jagdtiger",true,8,"Destructeur","Allemagne"],"germany-G177_E65_Zwilling":["E 65 Zwilling",true,8,"Lourd","Allemagne"],"germany-G143_E75_TS":["E 75 TS",true,8,"Lourd","Allemagne"],"germany-G37_Ferdinand":["Ferdinand",false,8,"Destructeur","Allemagne"],"germany-G37_Ferdinand_FL":["Ferdinand FL",true,8,"Destructeur","Allemagne"],"germany-G94_GW_Tiger_P":["G.W. Tiger (P)",false,8,"Artillerie","Allemagne"],"germany-G126_HWK_12":["HWK 12",false,8,"Léger","Allemagne"],"germany-G140_HWK_30":["HWK 30",true,8,"Léger","Allemagne"],"germany-G88_Indien_Panzer":["Indien-Panzer",false,8,"Moyen","Allemagne"],"germany-G71_JagdPantherII":["Jagdpanther II",false,8,"Destructeur","Allemagne"],"germany-G44_JagdTigerH":["Jagdtiger Prototype",true,8,"Destructeur","Allemagne"],"germany-G154_Kpz_07_RH":["Kampfpanzer 07 RH",true,8,"Moyen","Allemagne"],"germany-G112_KanonenJagdPanzer":["Kanonenjagdpanzer",true,8,"Destructeur","Allemagne"],"germany-G112_KanonenJagdPanzer_105":["Kanonenjagdpanzer 105",true,8,"Destructeur","Allemagne"],"germany-G178_KanJpz_2":["Kanonenjagdpanzer 2",true,8,"Destructeur","Allemagne"],"germany-G174_Kpz3_GST_Turm":["Kpz. 3 GST Turm",true,8,"Destructeur","Allemagne"],"germany-G166_LKpz_70_K":["Leichter Kpz. 70 (K)",true,8,"Léger","Allemagne"],"germany-G51_Lowe":["Löwe",true,8,"Lourd","Allemagne"],"germany-G51_Lowe_FL":["Löwe FL",true,8,"Lourd","Allemagne"],"germany-G142_M48RPz":["M48A2 Räumpanzer",true,8,"Moyen","Allemagne"],"germany-G164_Kpz_Pr_68_P":["Mittlerer Kpz. Pr. 68 (P)",true,8,"Moyen","Allemagne"],"germany-G64_Panther_II":["Panther II",false,8,"Moyen","Allemagne"],"germany-G106_PzKpfwPanther_AusfF":["Panther mit 8,8 cm L/71",true,8,"Moyen","Allemagne"],"germany-G119_Panzer58":["Panzer 58",true,8,"Moyen","Allemagne"],"germany-G119_Panzer58_FL":["Panzer 58 FL",true,8,"Moyen","Allemagne"],"germany-G119_Pz58_Mutz":["Panzer 58 Mutz",true,8,"Moyen","Allemagne"],"germany-G114_Skorpian":["Rheinmetall Skorpion",true,8,"Destructeur","Allemagne"],"germany-G114_Rheinmetall_Skorpian":["Rheinmetall Skorpion G",true,8,"Destructeur","Allemagne"],"germany-G99_RhB_Waffentrager":["Rhm.-Borsig Waffenträger",false,8,"Destructeur","Allemagne"],"germany-G119_Panzer58_BF":["Schwarzpanzer 58",true,8,"Moyen","Allemagne"],"germany-G16_PzVIB_Tiger_II":["Tiger II",false,8,"Lourd","Allemagne"],"germany-G16_PzVIB_Tiger_II_FL":["Tiger II FL",true,8,"Lourd","Allemagne"],"germany-G115_Typ_205B":["VK 100.01 (P)",false,8,"Lourd","Allemagne"],"germany-G138_VK168_02":["VK 168.01 (P)",true,8,"Lourd","Allemagne"],"germany-G138_VK168_02_Mauerbrecher":["VK 168.01 Mauerbrecher",true,8,"Lourd","Allemagne"],"germany-G67_VK4502A":["VK 45.02 (P) Ausf. A",false,8,"Lourd","Allemagne"],"germany-G141_VK7501K":["VK 75.01 (K)",true,8,"Lourd","Allemagne"],"germany-G154_Kpz_07_RH_LN":["White Dragon",true,8,"Moyen","Allemagne"],"germany-G184_Windhund":["Windhund",true,8,"Destructeur","Allemagne"],"germany-G120_M41_90":["leKpz M 41 90 mm",true,8,"Léger","Allemagne"],"germany-G120_M41_90_GrandFinal":["leKpz M 41 90 mm GF",true,8,"Léger","Allemagne"],"germany-G54_E-50":["E 50",false,9,"Moyen","Allemagne"],"germany-G54_E-50_FL":["E 50 FL",true,9,"Moyen","Allemagne"],"germany-G55_E-75":["E 75",false,9,"Lourd","Allemagne"],"germany-G171_E77":["E 77",true,9,"Lourd","Allemagne"],"germany-G45_G_Tiger":["G.W. Tiger",false,9,"Artillerie","Allemagne"],"germany-G176_Jagdpanzer_E90":["Jagdpanzer E 90",true,9,"Destructeur","Allemagne"],"germany-G44_JagdTiger":["Jagdtiger",false,9,"Destructeur","Allemagne"],"germany-G44_JagdTiger_FL":["Jagdtiger FL",true,9,"Destructeur","Allemagne"],"germany-G168_KJpz_T_III":["KJPZ TIII Jäger",true,9,"Destructeur","Allemagne"],"germany-G159_KPZ_3_Project_07_HK":["KPz 3 Projekt 07 HK",true,9,"Destructeur","Allemagne"],"germany-G144_Kpz_50t":["Kampfpanzer 50 t",true,9,"Moyen","Allemagne"],"germany-G165_Erich_Konzept_I":["Kpz. Erich Konzept I",true,9,"Moyen","Allemagne"],"germany-G147_Kunze_Panzer":["Kunze Panzer",true,9,"Moyen","Allemagne"],"germany-G91_Pro_Ag_A":["Leopard Prototyp A",false,9,"Moyen","Allemagne"],"germany-G110_Typ_205":["Mäuschen",false,9,"Lourd","Allemagne"],"germany-G103_RU_251":["Spähpanzer Ru 251",false,9,"Léger","Allemagne"],"germany-G169_T_54D":["T 54D",true,9,"Moyen","Allemagne"],"germany-G105_T-55_NVA_DDR":["T 55A",true,9,"Moyen","Allemagne"],"germany-G167_Tiger_Maus_120t":["Tiger-Maus",true,9,"Lourd","Allemagne"],"germany-G58_VK4502P":["VK 45.02 (P) Ausf. B",false,9,"Lourd","Allemagne"],"germany-G97_Waffentrager_IV":["Waffenträger auf Pz. IV",false,9,"Destructeur","Allemagne"],"germany-G56_E-100":["E 100",false,10,"Lourd","Allemagne"],"germany-G73_E50_Ausf_M":["E 50 Ausf. M",false,10,"Moyen","Allemagne"],"germany-G61_G_E":["G.W. E 100",false,10,"Artillerie","Allemagne"],"germany-G121_Grille_15_L63":["Grille 15",false,10,"Destructeur","Allemagne"],"germany-G72_JagdPz_E100":["Jagdpanzer E 100",false,10,"Destructeur","Allemagne"],"germany-G162_Project_Kpz_07P_E":["Kampfpanzer 07 P(E)",true,10,"Lourd","Allemagne"],"germany-G89_Leopard1":["Leopard 1",false,10,"Moyen","Allemagne"],"germany-G42_Maus":["Maus",false,10,"Lourd","Allemagne"],"germany-G134_PzKpfw_VII":["Pz.Kpfw. VII",false,10,"Lourd","Allemagne"],"germany-G125_Spz_57_Rh":["Rheinmetall Panzerwagen",false,10,"Léger","Allemagne"],"germany-G186_Schwertwal":["Schwertwal",true,10,"Lourd","Allemagne"],"germany-G92_VK7201":["VK 72.01 (K)",true,10,"Lourd","Allemagne"],"germany-G98_WT_auf_E_100_Phonix":["WT auf E 100 Phönix",true,10,"Destructeur","Allemagne"],"germany-G189_Hirschkafer":["Hirschkäfer",false,11,"Destructeur","Allemagne"],"germany-G185_Leopard_120_Verbessert":["Leopard 120 Verbessert",false,11,"Moyen","Allemagne"],"germany-G187_Taschenratte":["Taschenratte",false,11,"Lourd","Allemagne"],"germany-G188_LeKpz_Borkenkafer":["leKpz Borkenkäfer",false,11,"Léger","Allemagne"],"italy-It04_Fiat_3000":["Fiat 3000",false,1,"Léger","Italie"],"italy-It05_Carro_L6_40":["L6/40",false,2,"Léger","Italie"],"italy-It06_M14_41":["M14/41",false,2,"Moyen","Italie"],"italy-It03_M15_42":["M15/42",false,3,"Moyen","Italie"],"italy-It29_Carro_Celere_Sahariano":["M16/43 Sahariano",true,3,"Moyen","Italie"],"italy-It07_P26_40":["P26/40",false,4,"Moyen","Italie"],"italy-It11_P43":["P.43",false,5,"Moyen","Italie"],"italy-It28_Semovente_M41_Da_75_18":["Semovente M41",false,5,"Destructeur","Italie"],"italy-It10_P43_bis":["P.43 bis",false,6,"Moyen","Italie"],"italy-It27_M43_da_105_25_Bassoto":["Semovente M43 Bassotto",false,6,"Destructeur","Italie"],"italy-It16_Carro_d_assalto_P88":["Carro d'assalto P.88",false,7,"Lourd","Italie"],"italy-It09_P43_ter":["P.43 ter",false,7,"Moyen","Italie"],"italy-It26_CC_56":["SMV CC-56",false,7,"Destructeur","Italie"],"italy-It18_Progetto_C45_mod_71":["Bisonte C45",true,8,"Lourd","Italie"],"italy-It13_Progetto_M35_mod_46_LE":["Mars",true,8,"Moyen","Italie"],"italy-It14_P44_Pantera":["P.44 Pantera",false,8,"Moyen","Italie"],"italy-It17_Progetto_CC55_mod_54":["Progetto CC55 mod. 54",false,8,"Lourd","Italie"],"italy-It13_Progetto_M35_mod_46":["Progetto M35 mod. 46",true,8,"Moyen","Italie"],"italy-It33_Prototipo_6":["Prototipo 6",true,8,"Moyen","Italie"],"italy-It30_CC_mod_64_Prem":["SMV CC-64 Vipera",true,8,"Destructeur","Italie"],"italy-It31_CC_67_B":["SMV CC-67",false,8,"Destructeur","Italie"],"italy-It36_Progetto_C45_mod_71_M":["Stone Sentinel",true,8,"Lourd","Italie"],"italy-It24_Controcarro_1_Mk2":["Controcarro 1 Mk. 2",false,9,"Destructeur","Italie"],"italy-It35_Felice":["Felice",true,9,"Moyen","Italie"],"italy-It40_Predatore":["Predatore",true,9,"Moyen","Italie"],"italy-It19_Progetto_C50_mod_66":["Progetto C50 mod. 66",false,9,"Lourd","Italie"],"italy-It12_Prototipo_Standard_B":["Prototipo Standard B",false,9,"Moyen","Italie"],"italy-It37_Serpente":["Serpente",true,9,"Moyen","Italie"],"italy-It34_Toro":["Toro",true,9,"Lourd","Italie"],"italy-It20_Carro_Combattimento_45t":["Carro da Combattimento 45 t",true,10,"Moyen","Italie"],"italy-It39_Coccodrillo":["Coccodrillo",true,10,"Moyen","Italie"],"italy-It23_CC_3":["Controcarro 3 Minotauro",false,10,"Destructeur","Italie"],"italy-It21_Lion":["Lion",true,10,"Moyen","Italie"],"italy-It08_Progetto_M40_mod_65":["Progetto M40 mod. 65",false,10,"Moyen","Italie"],"italy-It15_Rinoceronte":["Rinoceronte",false,10,"Lourd","Italie"],"japan-J01_NC27":["Renault Otsu",false,1,"Léger","Japon"],"japan-J15_Chi_Ni":["Chi-Ni",false,2,"Moyen","Japon"],"japan-J26_Type_89":["Type 89 I-Go/Chi-Ro",false,2,"Moyen","Japon"],"japan-J03_Ha_Go":["Type 95 Ha-Go",false,2,"Léger","Japon"],"japan-J02_Te_Ke":["Type 97 Te-Ke",true,2,"Léger","Japon"],"japan-J21_Type_91":["Type 91 Heavy",false,3,"Lourd","Japon"],"japan-J07_Chi_Ha":["Type 97 Chi-Ha",false,3,"Léger","Japon"],"japan-J04_Ke_Ni":["Type 98 Ke-Ni",false,3,"Léger","Japon"],"japan-J09_Chi_He":["Type 1 Chi-He",false,4,"Moyen","Japon"],"japan-J50_Type_1_Ho_Ni_II":["Type 1 Ho-Ni II",true,4,"Destructeur","Japon"],"japan-J06_Ke_Ho":["Type 5 Ke-Ho",false,4,"Léger","Japon"],"japan-J22_Type_95":["Type 95 Heavy",false,4,"Lourd","Japon"],"japan-J45_Mitsu_108":["Mitsu 108",false,5,"Lourd","Japon"],"japan-J23_Mi_To":["O-I Experimental",false,5,"Lourd","Japon"],"japan-J08_Chi_Nu":["Type 3 Chi-Nu",false,5,"Moyen","Japon"],"japan-J12_Chi_Nu_Kai":["Type 3 Chi-Nu Kai",true,5,"Moyen","Japon"],"japan-J37_Type_3_Ho_Ni_III":["Type 3 Ho-Ni III",false,5,"Destructeur","Japon"],"japan-J19_Tiger_I_Jpn":["Heavy Tank No. VI",true,6,"Lourd","Japon"],"japan-J24_Mi_To_130_tons":["O-I",false,6,"Lourd","Japon"],"japan-J44_Type_3_Ju_Nu":["Type 3 Ju-Nu",false,6,"Lourd","Japon"],"japan-J10_Chi_To":["Type 4 Chi-To",false,6,"Moyen","Japon"],"japan-J38_Type_95_Ji_Ro":["Type 95 Ji-Ro",false,6,"Destructeur","Japon"],"japan-J32_Chi_To_SPG":["Chi-To SP",false,7,"Destructeur","Japon"],"japan-J28_O_I_100":["O-Ni",false,7,"Lourd","Japon"],"japan-J43_Type_4_Ju-To":["Type 4 Ju-To",false,7,"Lourd","Japon"],"japan-J11_Chi_Ri":["Type 5 Chi-Ri",false,7,"Moyen","Japon"],"japan-J42_Chi_Se":["Chi-Se",true,8,"Lourd","Japon"],"japan-J33_Ho_Ri_2":["Ho-Ri 2",false,8,"Destructeur","Japon"],"japan-J27_O_I_120":["O-Ho",false,8,"Lourd","Japon"],"japan-J13_STA_1":["STA-1",false,8,"Moyen","Japon"],"japan-J18_STA_2_3":["STA-2",true,8,"Moyen","Japon"],"japan-J42_Chi_Se_CFE_A":["Stitch",true,8,"Lourd","Japon"],"japan-J31_Type_5_KaRi":["Type 5 Ka-Ri",true,8,"Destructeur","Japon"],"japan-J39_Type_57":["Type 57",false,8,"Lourd","Japon"],"japan-J36_Type_63_HT":["Type 63",true,8,"Lourd","Japon"],"japan-J34_Ho_Ri_1":["Ho-Ri 1",false,9,"Destructeur","Japon"],"japan-J49_Kame":["Kame",true,9,"Moyen","Japon"],"japan-J48_Saryuda":["Saryuda",true,9,"Destructeur","Japon"],"japan-J25_Type_4":["Type 4 Heavy",false,9,"Lourd","Japon"],"japan-J14_Type_61":["Type 61",false,9,"Moyen","Japon"],"japan-J41_Type_68":["Type 68",false,9,"Lourd","Japon"],"japan-J51_Ashigaru":["Ashigaru",true,10,"Destructeur","Japon"],"japan-J35_Ho_Ri_3":["Ho-Ri 3",false,10,"Destructeur","Japon"],"japan-J16_ST_B1":["STB-1",false,10,"Moyen","Japon"],"japan-J20_Type_2605":["Type 5 Heavy",false,10,"Lourd","Japon"],"japan-J40_Type_71":["Type 71",false,10,"Lourd","Japon"],"japan-J52_STK_2":["STK-2",false,11,"Lourd","Japon"],"poland-Pl14_4TP":["4TP",false,1,"Léger","Pologne"],"poland-Pl09_7TP":["7TP",false,2,"Léger","Pologne"],"poland-Pl01_TKS_20mm":["TKS z n.k.m. 20 mm",true,2,"Léger","Pologne"],"poland-Pl06_10TP":["10TP",false,3,"Léger","Pologne"],"poland-Pl07_14TP":["14TP",false,4,"Léger","Pologne"],"poland-Pl12_25TP_KSUST_II":["25TP KSUST II",false,5,"Moyen","Pologne"],"poland-Pl17_DS_PZlnz":["DS PZInż",false,5,"Moyen","Pologne"],"poland-Pl33_SDP_Wz_40":["SDP 40 Zadymka",false,5,"Destructeur","Pologne"],"poland-Pl10_40TP_Habicha":["40TP Habicha",false,6,"Moyen","Pologne"],"poland-Pl18_BUGI":["B.U.G.I.",false,6,"Moyen","Pologne"],"poland-Pl03_PzV_Poland":["Pudel",true,6,"Moyen","Pologne"],"poland-Pl32_SDP_Wz_44":["SDP 44 Burza",false,6,"Destructeur","Pologne"],"poland-Pl16_T34_85_Rudy":["T-34-85 Rudy",true,6,"Moyen","Pologne"],"poland-Pl11_45TP_Habicha":["45TP Habicha",false,7,"Lourd","Pologne"],"poland-Pl20_CS_44":["CS-44",false,7,"Moyen","Pologne"],"poland-Pl31_SDP_Wz_57D":["SDP 57 Gowika",false,7,"Destructeur","Pologne"],"poland-Pl08_50TP_Prototyp_Resilient":["50TP Resilient",true,8,"Lourd","Pologne"],"poland-Pl08_50TP_prototyp":["50TP prototyp",true,8,"Lourd","Pologne"],"poland-Pl13_53TP_Markowskiego":["53TP Markowskiego",false,8,"Lourd","Pologne"],"poland-Pl24_56TP":["56TP",true,8,"Lourd","Pologne"],"poland-Pl25_CS_52_C":["CS-52 C",true,8,"Moyen","Pologne"],"poland-Pl19_CS_52_LIS":["CS-52 LIS",true,8,"Moyen","Pologne"],"poland-Pl23_CS_53":["CS-53",false,8,"Moyen","Pologne"],"poland-Pl34_Cs53_56_Woitek":["CS-53/56 Wojtek",true,8,"Moyen","Pologne"],"poland-Pl30_SDP_Wz58T":["SDP 58 Kilana",false,8,"Destructeur","Pologne"],"poland-Pl27_SDP_Wz_66T":["SDP wz 66 Grom",true,8,"Destructeur","Pologne"],"poland-Pl05_50TP_Tyszkiewicza":["50TP Tyszkiewicza",false,9,"Lourd","Pologne"],"poland-Pl26_Czolg_P_Wz_46":["CC-46 Pancernik",true,9,"Lourd","Pologne"],"poland-Pl22_CS_59":["CS-59",false,9,"Moyen","Pologne"],"poland-Pl28_SDP_Wz_60":["SDP 60 Gonkiewicza",false,9,"Destructeur","Pologne"],"poland-Pl15_60TP_Lewandowskiego":["60TP Lewandowskiego",false,10,"Lourd","Pologne"],"poland-Pl15_60TP_Lewandowskiego_CFE_A":["Ashbringer",true,10,"Lourd","Pologne"],"poland-Pl21_CS_63":["CS-63",false,10,"Moyen","Pologne"],"poland-Pl21_CS_63_OSP3":["Hurricane",true,10,"Moyen","Pologne"],"poland-Pl29_NC_Wz_70T":["NC 70 Błyskawica",false,10,"Destructeur","Pologne"],"poland-Pl36_Wz_64GC_Bzyg":["Wz. 64GC Bzyg",true,10,"Lourd","Pologne"],"poland-Pl37_CS_67_Szakal":["CS-67 Szakal",false,11,"Moyen","Pologne"],"sweden-S05_Strv_M21_29":["Strv fm/21",false,1,"Léger","Suède"],"sweden-S15_L_60":["L-60",true,2,"Léger","Suède"],"sweden-S09_L_120_TD":["Pvlvv fm/42",false,2,"Destructeur","Suède"],"sweden-S03_Strv_M38":["Strv m/38",false,2,"Léger","Suède"],"sweden-S20_Ikv_72":["Ikv 72",false,3,"Destructeur","Suède"],"sweden-S34_Lago_M38":["Lago M38",true,3,"Léger","Suède"],"sweden-S39_Strv_m31":["Strv m/31",true,3,"Léger","Suède"],"sweden-S12_Strv_M40":["Strv m/40L",false,3,"Léger","Suède"],"sweden-S04_Lago_I":["Lago",false,4,"Moyen","Suède"],"sweden-S19_Sav_M43":["Sav m/43",false,4,"Destructeur","Suède"],"sweden-S14_Ikv_103":["Ikv 103",false,5,"Destructeur","Suède"],"sweden-S02_Strv_M42":["Strv m/42",false,5,"Moyen","Suède"],"sweden-S08_Ikv_65_Alt_2":["Ikv 65 Alt II",false,6,"Destructeur","Suède"],"sweden-S07_Strv_74":["Strv 74",false,6,"Moyen","Suède"],"sweden-S01_Strv_74_A2":["Strv m/42-57 Alt A.2",true,6,"Moyen","Suède"],"sweden-S06_Ikv_90_Typ_B_Bofors":["Ikv 90 Typ B",false,7,"Destructeur","Suède"],"sweden-S13_Leo":["Leo",false,7,"Moyen","Suède"],"sweden-S32_Bofors_Tornvagn":["Bofors Tornvagn",true,8,"Lourd","Suède"],"sweden-S25_EMIL_51":["EMIL 1951",true,8,"Lourd","Suède"],"sweden-S18_EMIL_1951_E1":["Emil I",false,8,"Lourd","Suède"],"sweden-S26_Lansen_C":["Lansen C",true,8,"Moyen","Suède"],"sweden-S23_Strv_81_sabaton":["Primo Victoria",true,8,"Moyen","Suède"],"sweden-S35_Stridsyxa":["Stridsyxa",true,8,"Moyen","Suède"],"sweden-S23_Strv_81":["Strv 81",true,8,"Moyen","Suède"],"sweden-S22_Strv_S1":["Strv S1",true,8,"Destructeur","Suède"],"sweden-S22_Strv_S1_FL":["Strv S1 FL",true,8,"Destructeur","Suède"],"sweden-S21_UDES_03":["UDES 03",false,8,"Destructeur","Suède"],"sweden-S29_UDES_14_5":["UDES 14 Alt 5",false,8,"Moyen","Suède"],"sweden-S17_EMIL_1952_E2":["Emil II",false,9,"Lourd","Suède"],"sweden-S33_Latt_Stridsfordon_120":["Lätt Stridsfordon 120",true,9,"Destructeur","Suède"],"sweden-S10_Strv_103_0_Series":["Strv 103-0",false,9,"Destructeur","Suède"],"sweden-S10_Strv_103_0_Series_FL":["Strv 103-0 FL",true,9,"Destructeur","Suède"],"sweden-S31_Strv_K":["Strv K",true,9,"Lourd","Suède"],"sweden-S30_UDES_03_Alt_3":["UDES 03 Alt 3",true,9,"Moyen","Suède"],"sweden-S27_UDES_16":["UDES 16",false,9,"Moyen","Suède"],"sweden-S16_Kranvagn":["Kranvagn",false,10,"Lourd","Suède"],"sweden-S11_Strv_103B":["Strv 103B",false,10,"Destructeur","Suède"],"sweden-S28_UDES_15_16":["UDES 15/16",false,10,"Moyen","Suède"],"sweden-S36_Strv_107_12":["Strv 107-12",false,11,"Destructeur","Suède"],"uk-GB03_Cruiser_Mk_I":["Cruiser Mk. I",false,1,"Léger","UK"],"uk-GB01_Medium_Mark_I":["Vickers Medium Mk. I",false,1,"Moyen","UK"],"uk-GB69_Cruiser_Mk_II":["Cruiser Mk. II",false,2,"Léger","UK"],"uk-GB76_Mk_VIC":["Light Mk. VIC",true,2,"Léger","UK"],"uk-GB25_Loyd_Gun_Carriage":["Loyd Gun Carriage",false,2,"Artillerie","UK"],"uk-GB14_M2":["M2",false,2,"Léger","UK"],"uk-GB39_Universal_CarrierQF2":["Universal Carrier 2-pdr",false,2,"Destructeur","UK"],"uk-GB05_Vickers_Medium_Mk_II":["Vickers Medium Mk. II",false,2,"Moyen","UK"],"uk-GB127_A7E3":["A7E3",true,3,"Léger","UK"],"uk-GB58_Cruiser_Mk_III":["Cruiser Mk. III",false,3,"Léger","UK"],"uk-GB78_Sexton_I":["Sexton I",true,3,"Artillerie","UK"],"uk-GB27_Sexton":["Sexton II",false,3,"Artillerie","UK"],"uk-GB15_Stuart_I":["Stuart I-IV",false,3,"Léger","UK"],"uk-GB04_Valentine":["Valentine",false,3,"Léger","UK"],"uk-GB06_Vickers_Medium_Mk_III":["Vickers Medium Mk. III",false,3,"Moyen","UK"],"uk-GB116_Harry_Hopkins_I":["A25 Harry Hopkins I",true,4,"Léger","UK"],"uk-GB33_Sentinel_AC_I":["AC 1 Sentinel",true,4,"Moyen","UK"],"uk-GB57_Alecto":["Alecto",false,4,"Destructeur","UK"],"uk-GB26_Birch_Gun":["Birch Gun",false,4,"Artillerie","UK"],"uk-GB59_Cruiser_Mk_IV":["Cruiser Mk. IV",false,4,"Léger","UK"],"uk-GB17_Grant_I":["Grant",false,4,"Moyen","UK"],"uk-GB07_Matilda":["Matilda",false,4,"Moyen","UK"],"uk-GB113_Matilda_LVT":["Matilda LVT",true,4,"Moyen","UK"],"uk-GB42_Valentine_AT":["Valentine AT",false,4,"Destructeur","UK"],"uk-GB124_AEC_Armoured_Car":["AEC Armoured Car",false,5,"Moyen","UK"],"uk-GB73_AT2":["AT 2",false,5,"Destructeur","UK"],"uk-GB44_Archer":["Archer",false,5,"Destructeur","UK"],"uk-GB28_Bishop":["Bishop",false,5,"Artillerie","UK"],"uk-GB107_Cavalier":["Cavalier",false,5,"Moyen","UK"],"uk-GB08_Churchill_I":["Churchill I",false,5,"Lourd","UK"],"uk-GB60_Covenanter":["Covenanter",false,5,"Léger","UK"],"uk-GB137_Cromwell_Applique":["Cromwell Applique",true,5,"Moyen","UK"],"uk-GB51_Excelsior":["Excelsior",true,5,"Lourd","UK"],"uk-GB146_Gabler_s_Destroyer":["Gabler’s Destroyer",true,5,"Léger","UK"],"uk-GB68_Matilda_Black_Prince":["Matilda Black Prince",true,5,"Moyen","UK"],"uk-GB50_Sherman_III":["Sherman III",false,5,"Moyen","UK"],"uk-GB37_Valliant":["Valiant",true,5,"Moyen","UK"],"uk-GB105_Black_Prince_2019":["A43 BP prototype",true,6,"Lourd","UK"],"uk-GB108_A46":["A46",true,6,"Léger","UK"],"uk-GB35_Sentinel_AC_IV":["AC 4 Experimental",true,6,"Moyen","UK"],"uk-GB74_AT8":["AT 8",false,6,"Destructeur","UK"],"uk-GB45_Achilles_IIC":["Achilles",false,6,"Destructeur","UK"],"uk-GB136_Churchill_BPXIV":["Churchill Crocodile",true,6,"Lourd","UK"],"uk-GB40_Gun_Carrier_Churchill":["Churchill Gun Carrier",false,6,"Destructeur","UK"],"uk-GB150_Churchill_VII_A":["Churchill St. Gloriana",true,6,"Lourd","UK"],"uk-GB09_Churchill_VII":["Churchill VII",false,6,"Lourd","UK"],"uk-GB21_Cromwell":["Cromwell",false,6,"Moyen","UK"],"uk-GB85_Cromwell_Berlin":["Cromwell B",true,6,"Moyen","UK"],"uk-GB20_Crusader":["Crusader",false,6,"Léger","UK"],"uk-GB96_Excalibur":["Excalibur",true,6,"Destructeur","UK"],"uk-GB77_FV304":["FV304",false,6,"Artillerie","UK"],"uk-GB19_Sherman_Firefly":["Sherman Firefly",false,6,"Moyen","UK"],"uk-GB95_Ekins_Firefly_M4A4":["Sherman VC Firefly",true,6,"Moyen","UK"],"uk-GB122_Staghound_Mk_III":["Staghound Mk. III",false,6,"Moyen","UK"],"uk-GB63_TOG_II":["TOG II*",true,6,"Lourd","UK"],"uk-GB71_AT_15A":["AT 15A",true,7,"Destructeur","UK"],"uk-GB75_AT7":["AT 7",false,7,"Destructeur","UK"],"uk-GB10_Black_Prince":["Black Prince",false,7,"Lourd","UK"],"uk-GB156_Black_Prince_II":["Black Prince II",true,7,"Lourd","UK"],"uk-GB149_Centurion_MkI_A":["Centurion St. Gloriana",true,7,"Moyen","UK"],"uk-GB41_Challenger":["Challenger",false,7,"Destructeur","UK"],"uk-GB22_Comet":["Comet",false,7,"Moyen","UK"],"uk-GB29_Crusader_5inch":["Crusader 5.5-in. SP",false,7,"Artillerie","UK"],"uk-GB126_FSV_Scheme_A":["FSV Scheme A",false,7,"Moyen","UK"],"uk-GB52_A45":["FV201 (A45)",true,7,"Lourd","UK"],"uk-GB140_FV224_Chopper":["FV224 Chopper",false,7,"Lourd","UK"],"uk-GB104_GSR_3301_Setter":["GSR 3301 Setter",false,7,"Léger","UK"],"uk-GB72_AT15":["AT 15",false,8,"Destructeur","UK"],"uk-GB11_Caernarvon":["Caernarvon",false,8,"Lourd","UK"],"uk-GB93_Caernarvon_AX":["Caernarvon Action X",true,8,"Lourd","UK"],"uk-GB112_Caliban":["Caliban",true,8,"Lourd","UK"],"uk-GB94_Centurion_Mk5-1_RAAC":["Centurion Mk. 5/1 RAAC",true,8,"Moyen","UK"],"uk-GB23_Centurion":["Centurion Mk. I",false,8,"Moyen","UK"],"uk-GB80_Charioteer":["Charioteer",false,8,"Destructeur","UK"],"uk-GB133_Charioteer_MkVII":["Charioteer Nomad",true,8,"Destructeur","UK"],"uk-GB111_Charlemagne":["Charlemagne",true,8,"Lourd","UK"],"uk-GB87_Chieftain_T95_turret":["Chieftain/T95",true,8,"Moyen","UK"],"uk-GB97_Chimera":["Chimera",true,8,"Moyen","UK"],"uk-GB131_Crusher":["Crusher",true,8,"Lourd","UK"],"uk-GB101_FV1066_Senlac":["FV1066 Senlac",true,8,"Léger","UK"],"uk-GB79_FV206":["FV207",false,8,"Artillerie","UK"],"uk-GB139_FV226_Contradictious":["FV226 Contradictious",true,8,"Lourd","UK"],"uk-GB148_FV227_Conceiver":["FV227 Conceiver",false,8,"Lourd","UK"],"uk-GB70_N_FV4202_105":["FV4202",true,8,"Moyen","UK"],"uk-GB70_N_FV4202_105_FL":["FV4202 FL",true,8,"Moyen","UK"],"uk-GB125_Saladin":["FV601 Saladin",false,8,"Moyen","UK"],"uk-GB109_GSOR_1008":["GSOR 1008",true,8,"Destructeur","UK"],"uk-GB121_GSOR_1010_FB":["GSOR 1010 FB",true,8,"Moyen","UK"],"uk-GB115_Gonsalo":["Gonsalo",true,8,"Lourd","UK"],"uk-GB109_GSOR_1008_CFE_J":["Jade Coil",true,8,"Destructeur","UK"],"uk-GB102_LHMTV":["LHMTV",false,8,"Léger","UK"],"uk-GB128_Nemesis":["Nemesis",true,8,"Moyen","UK"],"uk-GB145_Crusher_ASE_4":["Nergal",true,8,"Lourd","UK"],"uk-GB99_Turtle_Mk1":["Turtle Mk. I",true,8,"Destructeur","UK"],"uk-GB24_Centurion_Mk3":["Centurion Mk. 7/1",false,9,"Moyen","UK"],"uk-GB106_Cobra":["Cobra",true,9,"Moyen","UK"],"uk-GB12_Conqueror":["Conqueror",false,9,"Lourd","UK"],"uk-GB12_Conqueror_FL":["Conqueror FL",true,9,"Lourd","UK"],"uk-GB143_FV229_Contender":["FV229 Contender",false,9,"Lourd","UK"],"uk-GB30_FV3805":["FV3805",false,9,"Artillerie","UK"],"uk-GB81_FV4004":["FV4004 Conway",false,9,"Destructeur","UK"],"uk-GB110_FV4201_Chieftain_Prototype":["FV4201 Chieftain Proto",true,9,"Lourd","UK"],"uk-GB123_GSOR_1006_v7":["GSOR 1006 Scheme 7",false,9,"Moyen","UK"],"uk-GB103_GSOR3301_AVR_FS":["GSOR 3301 AVR FS",false,9,"Léger","UK"],"uk-GB141_GSOR_the_TANK":["GSOR the TANK",true,9,"Moyen","UK"],"uk-GB32_Tortoise":["Tortoise",false,9,"Destructeur","UK"],"uk-GB86_Centurion_Action_X":["Centurion Action X",false,10,"Moyen","UK"],"uk-GB84_Chieftain_Mk6":["Chieftain Mk. 6",true,10,"Lourd","UK"],"uk-GB120_Concept_No_5":["Concept No. 5",false,10,"Moyen","UK"],"uk-GB31_Conqueror_Gun":["Conqueror Gun Carriage",false,10,"Artillerie","UK"],"uk-GB13_FV215b":["FV215b",true,10,"Lourd","UK"],"uk-GB48_FV215b_183":["FV215b (183)",true,10,"Destructeur","UK"],"uk-GB92_FV217":["FV217 Badger",false,10,"Destructeur","UK"],"uk-GB142_FV230_Canopener":["FV230 Canopener",false,10,"Lourd","UK"],"uk-GB83_FV4005":["FV4005 Stage II",false,10,"Destructeur","UK"],"uk-GB134_Gryphon":["Gryphon",true,10,"Lourd","UK"],"uk-GB100_Manticore":["Manticore",false,10,"Léger","UK"],"uk-GB91_Super_Conqueror":["Super Conqueror",false,10,"Lourd","UK"],"uk-GB98_T95_FV4201_Chieftain":["T95/FV4201 Chieftain",true,10,"Lourd","UK"],"uk-GB86_Centurion_Action_X_CFE_A":["Triumphant",true,10,"Moyen","UK"],"uk-GB142_FV230_Canopener_CFE_G":["Twin Guardians",true,10,"Lourd","UK"],"uk-GB114_Vickers_MBT_Mk3":["Vickers MBT Mk. 3",true,10,"Moyen","UK"],"uk-GB152_AT_FV230_Breaker":["AT-FV230 Breaker",false,11,"Destructeur","UK"],"uk-GB158_Executor":["Executor",false,11,"Moyen","UK"],"uk-GB147_FV4025_Contriver":["FV4025 Contriver",false,11,"Lourd","UK"],"usa-A01_T1_Cunningham":["T1 Cunningham",false,1,"Léger","USA"],"usa-A02_M2_lt":["M2 Light",false,2,"Léger","USA"],"usa-A107_T1_HMC":["T1 HMC",false,2,"Artillerie","USA"],"usa-A74_T1_E6":["T1E6",true,2,"Léger","USA"],"usa-A19_T2_lt":["T2 Light Tank",true,2,"Léger","USA"],"usa-A24_T2_med":["T2 Medium Tank",false,2,"Moyen","USA"],"usa-A46_T3":["T3 HMC",false,2,"Destructeur","USA"],"usa-A93_T7_Combat_Car":["T7 Combat Car",true,2,"Léger","USA"],"usa-A148_Convertible_Medium_Tank_T3":["Convert. Medium Tank T3",true,3,"Moyen","USA"],"usa-A25_M2_med":["M2 Medium Tank",false,3,"Moyen","USA"],"usa-A43_M22_Locust":["M22 Locust",true,3,"Léger","USA"],"usa-A03_M3_Stuart":["M3 Stuart",false,3,"Léger","USA"],"usa-A76_M3_A3":["M3A3 Stuart",true,3,"Léger","USA"],"usa-A16_M7_Priest":["M7 Priest",false,3,"Artillerie","USA"],"usa-A33_MTLS-1G14":["MTLS-1G14",true,3,"Léger","USA"],"usa-A108_T18_HMC":["T18 HMC",false,3,"Artillerie","USA"],"usa-A154_Convertible_Medium_Tank_T3E2":["T3E2 Medium Tank",true,3,"Moyen","USA"],"usa-A109_T56_GMC":["T56 GMC",false,3,"Destructeur","USA"],"usa-A04_M3_Grant":["M3 Lee",false,4,"Moyen","USA"],"usa-A17_M37":["M37",false,4,"Artillerie","USA"],"usa-A22_M5_Stuart":["M5 Stuart",false,4,"Léger","USA"],"usa-A57_M8A1":["M8A1",false,4,"Destructeur","USA"],"usa-A29_T40":["T40",false,4,"Destructeur","USA"],"usa-A129_T6_medium":["T6 Medium",false,4,"Moyen","USA"],"usa-A27_T82":["T82 HMC",false,4,"Artillerie","USA"],"usa-A161_ARMT":["ARMT",true,5,"Moyen","USA"],"usa-A34_M24_Chaffee_CFE_V":["Chaffee Camouflaged",true,5,"Léger","USA"],"usa-A30_M10_Wolverine":["M10 Wolverine",false,5,"Destructeur","USA"],"usa-A34_M24_Chaffee":["M24 Chaffee",false,5,"Léger","USA"],"usa-A160_M24_594":["M24 Chaffee No. 594",true,5,"Léger","USA"],"usa-A78_M4_Improved":["M4 Improved",true,5,"Moyen","USA"],"usa-A18_M41":["M41",false,5,"Artillerie","USA"],"usa-A05_M4_Sherman":["M4A1 Sherman",false,5,"Moyen","USA"],"usa-A44_M4A2E4":["M4A2E4 Sherman",true,5,"Moyen","USA"],"usa-A23_M7_med":["M7",false,5,"Léger","USA"],"usa-A62_Ram-II":["Ram II",true,5,"Moyen","USA"],"usa-A09_T1_hvy":["T1 Heavy",false,5,"Lourd","USA"],"usa-A21_T14":["T14",true,5,"Lourd","USA"],"usa-A58_T67":["T67",false,5,"Destructeur","USA"],"usa-A41_M18_Hellcat":["M18 Hellcat",false,6,"Destructeur","USA"],"usa-A134_M24E2_SuperChaffee":["M24E2 Super Chaffee",true,6,"Léger","USA"],"usa-A31_M36_Slagger":["M36 Jackson",false,6,"Destructeur","USA"],"usa-A87_M44":["M44",false,6,"Artillerie","USA"],"usa-A172_M4A3E8_Sherman_BPXIV":["M4A3(76)W Sherman",true,6,"Moyen","USA"],"usa-A36_Sherman_Jumbo":["M4A3E2 Sherman Jumbo",false,6,"Moyen","USA"],"usa-A104_M4A3E8A":["M4A3E8 Fury",true,6,"Moyen","USA"],"usa-A06_M4A3E8_Sherman":["M4A3E8 Sherman",false,6,"Moyen","USA"],"usa-A118_M4_Thunderbolt":["M4A3E8 Thunderbolt VII",true,6,"Moyen","USA"],"usa-A10_M6":["M6",false,6,"Lourd","USA"],"usa-A142_Pawlack_Tank":["Pawlack Tank",false,6,"Lourd","USA"],"usa-A192_M4A4_Firefly_CFE_A":["Sherman Firefly Saunders",true,6,"Moyen","USA"],"usa-A71_T21":["T21",false,6,"Léger","USA"],"usa-A94_T37":["T37",false,6,"Léger","USA"],"usa-A123_T78":["T78",true,6,"Destructeur","USA"],"usa-A126_PzVI_Tiger_II_capt":["King Tiger (Captured)",true,7,"Lourd","USA"],"usa-A147_M_II_Y":["M-II-Y",false,7,"Lourd","USA"],"usa-A32_M12":["M12",false,7,"Artillerie","USA"],"usa-A101_M56":["M56 Scorpion",true,7,"Destructeur","USA"],"usa-A130_Super_Hellcat":["Super Hellcat",true,7,"Destructeur","USA"],"usa-A07_T20":["T20",false,7,"Moyen","USA"],"usa-A86_T23E3":["T23E3",true,7,"Moyen","USA"],"usa-A64_T25_AT":["T25 AT",false,7,"Destructeur","USA"],"usa-A72_T25_2":["T25/2",false,7,"Destructeur","USA"],"usa-A121_M26_Cologne":["T26E3 Eagle 7",true,7,"Moyen","USA"],"usa-A102_T28_concept":["T28 Concept",true,7,"Destructeur","USA"],"usa-A11_T29":["T29",false,7,"Lourd","USA"],"usa-A112_T71E2R":["T71 CMCD",false,7,"Léger","USA"],"usa-A112_T71E2":["T71 CMCD P",true,7,"Léger","USA"],"usa-A103_T71E1":["T71 DA",false,7,"Léger","USA"],"usa-A155_AAT60":["AAT60",true,8,"Moyen","USA"],"usa-A149_AMBT":["AMBT",true,8,"Moyen","USA"],"usa-A140_ASTRON_REX_105mm":["ASTRON Rex 105 mm",true,8,"Moyen","USA"],"usa-A140_ASTRON_REX_105mm_SPD":["Alembic",true,8,"Moyen","USA"],"usa-A187_Ares_75":["Ares 75",false,8,"Moyen","USA"],"usa-A115_Chrysler_K":["Chrysler K",true,8,"Lourd","USA"],"usa-A115_Chrysler_K_GF":["Chrysler K GF",true,8,"Lourd","USA"],"usa-A159_Chrysler_MTC_2":["Chrysler MTC 2TC",true,8,"Moyen","USA"],"usa-A171_IMT":["IMT",true,8,"Moyen","USA"],"usa-A139_M_III_Y":["M-III-Y",false,8,"Lourd","USA"],"usa-A141_M_IV_Y":["M-IV-Y",true,8,"Lourd","USA"],"usa-A35_Pershing":["M26 Pershing",false,8,"Moyen","USA"],"usa-A37_M40M43":["M40/M43",false,8,"Artillerie","USA"],"usa-A97_M41_Bulldog":["M41 Walker Bulldog",false,8,"Léger","USA"],"usa-A97_M41_Bulldog_FL":["M41 Walker Bulldog FL",true,8,"Léger","USA"],"usa-A63_M46_Patton_KR":["M46 Patton KR",true,8,"Moyen","USA"],"usa-A152_M_Project":["M47 Iron Arnie",true,8,"Moyen","USA"],"usa-A152_M_Project_2":["M47 Patton Improved",true,8,"Moyen","USA"],"usa-A124_T54E2":["M54 Renegade",true,8,"Lourd","USA"],"usa-A45_M6A2E1":["M6A2E1",true,8,"Lourd","USA"],"usa-A158_T832":["T-832",true,8,"Lourd","USA"],"usa-A111_T25_Pilot":["T25 Pilot Number 1",true,8,"Moyen","USA"],"usa-A80_T26_E4_SuperPershing":["T26E4 SuperPershing",true,8,"Moyen","USA"],"usa-A80_T26_E4_SuperPershing_FL":["T26E4 SuperPershing FL",true,8,"Moyen","USA"],"usa-A117_T26E5":["T26E5",true,8,"Lourd","USA"],"usa-A117_T26E5_FL":["T26E5 FL",true,8,"Lourd","USA"],"usa-A117_T26E5_Patriot":["T26E5 Patriot",true,8,"Lourd","USA"],"usa-A39_T28":["T28",false,8,"Destructeur","USA"],"usa-A68_T28_Prototype":["T28 Prototype",false,8,"Destructeur","USA"],"usa-A12_T32":["T32",false,8,"Lourd","USA"],"usa-A12_T32_FL":["T32 FL",true,8,"Lourd","USA"],"usa-A13_T34_hvy":["T34",true,8,"Lourd","USA"],"usa-A13_T34_hvy_BF":["T34 B",true,8,"Lourd","USA"],"usa-A13_T34_hvy_FL":["T34 FL",true,8,"Lourd","USA"],"usa-A136_T42":["T42",true,8,"Moyen","USA"],"usa-A90_T69":["T69",false,8,"Moyen","USA"],"usa-A132_T77":["T77",true,8,"Lourd","USA"],"usa-A99_T92_LT":["T92",true,8,"Léger","USA"],"usa-A81_T95_E2":["T95E2",true,8,"Moyen","USA"],"usa-A127_TL_1_LPC":["TL-1 LPC",true,8,"Moyen","USA"],"usa-A122_TS-5":["TS-5",true,8,"Destructeur","USA"],"usa-A145_TS_54":["TS-54",true,8,"Lourd","USA"],"usa-A168_XM_57":["XM57",true,8,"Destructeur","USA"],"usa-A153_XM66F":["XM66F",true,8,"Destructeur","USA"],"usa-A125_AEP_1":["AE Phase I",true,9,"Lourd","USA"],"usa-A190_Ares_85":["Ares 85",false,9,"Moyen","USA"],"usa-A128_concept_1b":["Concept 1B",true,9,"Lourd","USA"],"usa-A166_H_3":["H3",true,9,"Lourd","USA"],"usa-A175_LTC_II":["LTC II",true,9,"Léger","USA"],"usa-A144_M_VI_Y":["M-VI-Y",false,9,"Lourd","USA"],"usa-A144_M_VI_Y_CFE_R":["M-VI-Y (120)",true,9,"Lourd","USA"],"usa-A66_M103":["M103",false,9,"Lourd","USA"],"usa-A176_M103_110":["M103M",true,9,"Lourd","USA"],"usa-A63_M46_Patton":["M46 Patton",false,9,"Moyen","USA"],"usa-A63_M46_Patton_FL":["M46 Patton FL",true,9,"Moyen","USA"],"usa-A88_M53_55":["M53/M55",false,9,"Artillerie","USA"],"usa-A144_M_VI_Y_CFE_RC":["OCP Peacekeeper",true,9,"Lourd","USA"],"usa-A169_PattonIII_120":["Patton the Tank",true,9,"Moyen","USA"],"usa-A176_M103_110_CFE_R":["Rambo",true,9,"Lourd","USA"],"usa-A178_SPHT":["SPHT",true,9,"Lourd","USA"],"usa-A14_T30":["T30",false,9,"Destructeur","USA"],"usa-A14_T30_FL":["T30 FL",true,9,"Destructeur","USA"],"usa-A100_T49":["T49",false,9,"Léger","USA"],"usa-A156_T54_2022":["T54 Heavy Tank",true,9,"Lourd","USA"],"usa-A89_T54E1":["T54E1",false,9,"Lourd","USA"],"usa-A40_T95":["T95",false,9,"Destructeur","USA"],"usa-A146_TL_7_120":["TL-7",true,9,"Destructeur","USA"],"usa-A167_TS_6":["TS-6",true,9,"Lourd","USA"],"usa-A151_TS_60":["TS-60",true,9,"Destructeur","USA"],"usa-A194_AHT_7":["AHT-7",true,10,"Destructeur","USA"],"usa-A189_Ares_90":["Ares 90",false,10,"Moyen","USA"],"usa-A143_M_V_Y":["M-V-Y",false,10,"Lourd","USA"],"usa-A120_M48A5":["M48A5 Patton",false,10,"Moyen","USA"],"usa-A92_M60":["M60",true,10,"Moyen","USA"],"usa-A150_MBT_B":["MBT-B",true,10,"Lourd","USA"],"usa-A174_T57_58_Rush_Ep1":["Stinger",true,10,"Lourd","USA"],"usa-A85_T110E3":["T110E3",false,10,"Destructeur","USA"],"usa-A83_T110E4":["T110E4",false,10,"Destructeur","USA"],"usa-A69_T110E5":["T110E5",false,10,"Lourd","USA"],"usa-A69_T110E5_cl":["T110E5 CL",true,10,"Lourd","USA"],"usa-A67_T57_58":["T57 Heavy",false,10,"Lourd","USA"],"usa-A38_T92":["T92 HMC",false,10,"Artillerie","USA"],"usa-A95_T95_E6":["T95E6",true,10,"Moyen","USA"],"usa-A116_XM551":["XM551 Sheridan",false,10,"Léger","USA"],"usa-A191_Ares_90_C":["Ares 90 C",false,11,"Moyen","USA"],"usa-A179_Black_Rock":["Black Rock",true,11,"Lourd","USA"],"usa-A195_Gorilla":["Gorilla",false,11,"Destructeur","USA"],"usa-A182_T803":["T803",false,11,"Lourd","USA"],"usa-A183_XM69_Hacker":["XM69 Hacker",false,11,"Moyen","USA"],"ussr-R11_MS-1":["MS-1",false,1,"Léger","URSS"],"ussr-R10_AT-1":["AT-1",false,2,"Destructeur","URSS"],"ussr-R08_BT-2":["BT-2",false,2,"Léger","URSS"],"ussr-R16_SU-18":["SU-18",false,2,"Artillerie","URSS"],"ussr-R09_T-26":["T-26",false,2,"Léger","URSS"],"ussr-R125_T_45":["T-45",true,2,"Léger","URSS"],"ussr-R42_T-60":["T-60",false,2,"Léger","URSS"],"ussr-R84_Tetrarch_LL":["Tetrarch",true,2,"Léger","URSS"],"ussr-R174_BT-5":["BT-5",false,3,"Léger","URSS"],"ussr-R105_BT_7A":["BT-7 artillery",true,3,"Léger","URSS"],"ussr-R34_BT-SV":["BT-SV",true,3,"Léger","URSS"],"ussr-R86_LTP":["LTP",true,3,"Léger","URSS"],"ussr-R67_M3_LL":["M3 Light",true,3,"Léger","URSS"],"ussr-R66_SU-26":["SU-26",false,3,"Artillerie","URSS"],"ussr-R50_SU76I":["SU-76I",true,3,"Destructeur","URSS"],"ussr-R161_T_116":["T-116",true,3,"Léger","URSS"],"ussr-R56_T-127":["T-127",true,3,"Léger","URSS"],"ussr-R143_T_29":["T-29",true,3,"Moyen","URSS"],"ussr-R22_T-46":["T-46",false,3,"Léger","URSS"],"ussr-R43_T-70":["T-70",false,3,"Léger","URSS"],"ussr-R68_A-32":["A-32",true,4,"Moyen","URSS"],"ussr-R03_BT-7":["BT-7",false,4,"Léger","URSS"],"ussr-R201_IT_3":["IT-3",true,4,"Moyen","URSS"],"ussr-R14_SU-5":["SU-5",false,4,"Artillerie","URSS"],"ussr-R24_SU-76":["SU-76M",false,4,"Destructeur","URSS"],"ussr-R25_GAZ-74b":["SU-85B",false,4,"Destructeur","URSS"],"ussr-R06_T-28":["T-28",false,4,"Moyen","URSS"],"ussr-R118_T28_F30":["T-28E with F-30",true,4,"Moyen","URSS"],"ussr-R185_T_34_L_11_1941":["T-34 with L-11",true,4,"Moyen","URSS"],"ussr-R44_T80":["T-80",false,4,"Léger","URSS"],"ussr-R31_Valentine_LL":["Valentine II",true,4,"Léger","URSS"],"ussr-R12_A-20":["A-20",false,5,"Léger","URSS"],"ussr-R33_Churchill_LL":["Churchill III",true,5,"Lourd","URSS"],"ussr-R80_KV1":["KV-1",false,5,"Lourd","URSS"],"ussr-R186_KV_1_Screened":["KV-1 shielded",true,5,"Lourd","URSS"],"ussr-R197_KV_1S_MZ":["KV-1SA",true,5,"Lourd","URSS"],"ussr-R38_KV-220":["KV-220-2",true,5,"Lourd","URSS"],"ussr-R38_KV-220_beta":["KV-220-2 Beta Test",true,5,"Lourd","URSS"],"ussr-R193_M4A2_T_34":["M4-85",true,5,"Moyen","URSS"],"ussr-R32_Matilda_II_LL":["Matilda IV",true,5,"Moyen","URSS"],"ussr-R225_SU_100i":["SU-100I",true,5,"Destructeur","URSS"],"ussr-R100_SU122A":["SU-122A",false,5,"Artillerie","URSS"],"ussr-R202_SU_2_122":["SU-2-122",true,5,"Destructeur","URSS"],"ussr-R02_SU-85":["SU-85",false,5,"Destructeur","URSS"],"ussr-R78_SU_85I":["SU-85I",true,5,"Destructeur","URSS"],"ussr-R218_T_115":["T-115",true,5,"Moyen","URSS"],"ussr-R04_T-34":["T-34",false,5,"Moyen","URSS"],"ussr-R154_T_34E_1943":["T-34 shielded",true,5,"Moyen","URSS"],"ussr-R41_T-50":["T-50",false,5,"Léger","URSS"],"ussr-R57_A43":["A-43",false,6,"Moyen","URSS"],"ussr-R13_KV-1s":["KV-1S",false,6,"Lourd","URSS"],"ussr-R77_KV2":["KV-2",false,6,"Lourd","URSS"],"ussr-R152_KV2_W":["KV-2 (R)",true,6,"Lourd","URSS"],"ussr-R106_KV85":["KV-85",false,6,"Lourd","URSS"],"ussr-R140_M4_Loza":["Loza's M4-A2 Sherman",true,6,"Moyen","URSS"],"ussr-R101_MT25":["MT-25",false,6,"Léger","URSS"],"ussr-R114_Object_244":["Object 244",true,6,"Lourd","URSS"],"ussr-R17_SU-100":["SU-100",false,6,"Destructeur","URSS"],"ussr-R49_SU100Y":["SU-100Y",true,6,"Destructeur","URSS"],"ussr-R26_SU-8":["SU-8",false,6,"Artillerie","URSS"],"ussr-R72_T150":["T-150",false,6,"Lourd","URSS"],"ussr-R07_T-34-85":["T-34-85",false,6,"Moyen","URSS"],"ussr-R117_T34_85_Rudy":["T-34-85 Rudy",true,6,"Moyen","URSS"],"ussr-R108_T34_85M":["T-34-85M",true,6,"Moyen","URSS"],"ussr-R160_T_50_2":["T-50-2",true,6,"Léger","URSS"],"ussr-R59_A44":["A-44",false,7,"Moyen","URSS"],"ussr-R01_IS":["IS",false,7,"Lourd","URSS"],"ussr-R71_IS_2B":["IS-2",true,7,"Lourd","URSS"],"ussr-R175_IS_2_screen":["IS-2 shielded",true,7,"Lourd","URSS"],"ussr-R156_IS_2M":["IS-2M",true,7,"Lourd","URSS"],"ussr-R116_ISU122C_Berlin":["ISU-122S",true,7,"Destructeur","URSS"],"ussr-R133_KV_122":["KV-122",true,7,"Lourd","URSS"],"ussr-R46_KV-13":["KV-13",false,7,"Moyen","URSS"],"ussr-R39_KV-3":["KV-3",false,7,"Lourd","URSS"],"ussr-R131_Tank_Gavalov":["LTG",false,7,"Léger","URSS"],"ussr-R15_S-51":["S-51",false,7,"Artillerie","URSS"],"ussr-R74_SU100M1":["SU-100M1",false,7,"Destructeur","URSS"],"ussr-R89_SU122_44":["SU-122-44",true,7,"Destructeur","URSS"],"ussr-R91_SU14_1":["SU-14-1",false,7,"Artillerie","URSS"],"ussr-R18_SU-152":["SU-152",false,7,"Destructeur","URSS"],"ussr-R23_T-43":["T-43",false,7,"Moyen","URSS"],"ussr-R159_SU_130PM_DR":["Forest Spirit",true,8,"Destructeur","URSS"],"ussr-R170_IS_2_II":["IS-2-II",false,8,"Lourd","URSS"],"ussr-R19_IS-3":["IS-3",false,8,"Lourd","URSS"],"ussr-R115_IS-3_auto":["IS-3A",true,8,"Lourd","URSS"],"ussr-R115_IS-3_auto_S":["IS-3A Peregrine",true,8,"Lourd","URSS"],"ussr-R113_Object_730":["IS-5 (Object 730)",true,8,"Lourd","URSS"],"ussr-R61_Object252":["IS-6",true,8,"Lourd","URSS"],"ussr-R61_Object252_BF":["IS-6 B",true,8,"Lourd","URSS"],"ussr-R61_Object252_FL":["IS-6 FL",true,8,"Lourd","URSS"],"ussr-R139_IS_M":["IS-M",false,8,"Lourd","URSS"],"ussr-R204_ISU_122_2":["ISU-122-2",true,8,"Destructeur","URSS"],"ussr-R111_ISU130":["ISU-130",true,8,"Destructeur","URSS"],"ussr-R47_ISU-152":["ISU-152",false,8,"Destructeur","URSS"],"ussr-R177_ISU_152K_BL10":["ISU-152K",true,8,"Destructeur","URSS"],"ussr-R192_K_2":["K-2",true,8,"Lourd","URSS"],"ussr-R73_KV4":["KV-4",false,8,"Lourd","URSS"],"ussr-R121_KV4_KTT":["KV-4 KTTS",true,8,"Destructeur","URSS"],"ussr-R128_KV4_Kreslavskiy":["KV-4 Kreslavskiy",true,8,"Lourd","URSS"],"ussr-R200_KV_4_Turchaninov":["KV-4 Turchaninov",true,8,"Lourd","URSS"],"ussr-R54_KV-5":["KV-5",true,8,"Lourd","URSS"],"ussr-R123_Kirovets_1":["Kirovets-1",true,8,"Lourd","URSS"],"ussr-R158_LT_432":["LT-432",true,8,"Léger","URSS"],"ussr-R198_LTS_85":["LTS-85",true,8,"Léger","URSS"],"ussr-R107_LTB":["LTTB",false,8,"Léger","URSS"],"ussr-R203_Object_168N":["Object 168 German",true,8,"Moyen","URSS"],"ussr-R134_Object_252U":["Object 252U",true,8,"Lourd","URSS"],"ussr-R134_Object_252K":["Object 252U Defender",true,8,"Lourd","URSS"],"ussr-R188_Object_259A":["Object 259A",true,8,"Lourd","URSS"],"ussr-R180_Object_274_A":["Object 274a",true,8,"Moyen","URSS"],"ussr-R60_Object416":["Object 416",false,8,"Moyen","URSS"],"ussr-R147_Object_701":["Object 701",true,8,"Lourd","URSS"],"ussr-R165_Object_703_II":["Object 703 Version II",true,8,"Lourd","URSS"],"ussr-R217_Object_Kust":["Object Kust",true,8,"Destructeur","URSS"],"ussr-R205_Tank_Rozanova_Obsidian":["Obsidian",true,8,"Moyen","URSS"],"ussr-R182_ST_66":["ST-66",true,8,"Moyen","URSS"],"ussr-R146_STG":["STG",true,8,"Moyen","URSS"],"ussr-R146_STG_Tday":["STG Guard",true,8,"Moyen","URSS"],"ussr-R58_SU-101":["SU-101",false,8,"Destructeur","URSS"],"ussr-R159_SU_130PM":["SU-130PM",true,8,"Destructeur","URSS"],"ussr-R27_SU-14":["SU-14-2",false,8,"Artillerie","URSS"],"ussr-R135_T_103":["T-103",true,8,"Destructeur","URSS"],"ussr-R20_T-44":["T-44",false,8,"Moyen","URSS"],"ussr-R20_T-44_FL":["T-44 FL",true,8,"Moyen","URSS"],"ussr-R122_T44_100":["T-44-100",true,8,"Moyen","URSS"],"ussr-R127_T44_100_I":["T-44-100 Igrovoy",true,8,"Moyen","URSS"],"ussr-R112_T54_45":["T-54 first prototype",true,8,"Moyen","URSS"],"ussr-R112_T54_45_FL":["T-54 first prototype FL",true,8,"Moyen","URSS"],"ussr-R205_Tank_Rozanova":["TITT Rozanov",true,8,"Moyen","URSS"],"ussr-R188_Object_259A_CN":["Udarniy",true,8,"Lourd","URSS"],"ussr-R51_Object_212":["212A",false,9,"Artillerie","URSS"],"ussr-R231_Buryan":["Buryan",true,9,"Lourd","URSS"],"ussr-R171_IS_3_II":["IS-3-II",false,9,"Lourd","URSS"],"ussr-R173_K_91_2":["K-91 Version II",true,9,"Moyen","URSS"],"ussr-R183_K_91_PT":["K-91-PT",true,9,"Destructeur","URSS"],"ussr-R235_KB_52":["KB-52",true,9,"Moyen","URSS"],"ussr-R151_Object_257_2":["Object 257",false,9,"Lourd","URSS"],"ussr-R93_Object263":["Object 263",false,9,"Destructeur","URSS"],"ussr-R219_Object_265T":["Object 265T",true,9,"Lourd","URSS"],"ussr-R191_Object_283":["Object 283",true,9,"Moyen","URSS"],"ussr-R96_Object_430":["Object 430",false,9,"Moyen","URSS"],"ussr-R104_Object_430_II":["Object 430 Version II",false,9,"Moyen","URSS"],"ussr-R187_Object_590":["Object 590",true,9,"Moyen","URSS"],"ussr-R53_Object_704":["Object 704",false,9,"Destructeur","URSS"],"ussr-R153_Object_705":["Object 705",false,9,"Lourd","URSS"],"ussr-R172_Object_752":["Object 752",true,9,"Lourd","URSS"],"ussr-R119_Object_777":["Object 777 Version II",true,9,"Lourd","URSS"],"ussr-R172_Object_752_CFE_T":["Peerless",true,9,"Lourd","URSS"],"ussr-R63_ST_I":["ST-I",false,9,"Lourd","URSS"],"ussr-R199_SU_122V":["SU-122V",true,9,"Destructeur","URSS"],"ussr-R81_IS8":["T-10",false,9,"Lourd","URSS"],"ussr-R40_T-54":["T-54",false,9,"Moyen","URSS"],"ussr-R40_T-54_FL":["T-54 FL",true,9,"Moyen","URSS"],"ussr-R109_T54S":["T-54 ltwt.",false,9,"Léger","URSS"],"ussr-R90_IS_4M":["IS-4",false,10,"Lourd","URSS"],"ussr-R45_IS-7":["IS-7",false,10,"Lourd","URSS"],"ussr-R144_K_91":["K-91",false,10,"Moyen","URSS"],"ussr-R97_Object_140":["Object 140",false,10,"Moyen","URSS"],"ussr-R97_Object_140_cl":["Object 140 CL",true,10,"Moyen","URSS"],"ussr-R110_Object_260":["Object 260",true,10,"Lourd","URSS"],"ussr-R52_Object_261":["Object 261",false,10,"Artillerie","URSS"],"ussr-R88_Object268":["Object 268",false,10,"Destructeur","URSS"],"ussr-R149_Object_268_4":["Object 268 Version 4",false,10,"Destructeur","URSS"],"ussr-R126_Object_730_5":["Object 268 Version V",true,10,"Destructeur","URSS"],"ussr-R155_Object_277":["Object 277",false,10,"Lourd","URSS"],"ussr-R157_Object_279R":["Object 279 early",true,10,"Lourd","URSS"],"ussr-R148_Object_430_U":["Object 430U",false,10,"Moyen","URSS"],"ussr-R196_Object_452K":["Object 452K",true,10,"Lourd","URSS"],"ussr-R145_Object_705_A":["Object 705A",false,10,"Lourd","URSS"],"ussr-R178_Object_780":["Object 780",true,10,"Lourd","URSS"],"ussr-R95_Object_907":["Object 907",true,10,"Moyen","URSS"],"ussr-R194_ST_62_var_2":["ST-62 Version 2",true,10,"Moyen","URSS"],"ussr-R169_ST_II":["ST-II",false,10,"Lourd","URSS"],"ussr-R132_VNII_100LT":["T-100 LT",false,10,"Léger","URSS"],"ussr-R120_T22SR_A22":["T-22 medium",true,10,"Moyen","URSS"],"ussr-R87_T62A":["T-62A",false,10,"Moyen","URSS"],"ussr-R228_KR_1":["KR-1",false,11,"Lourd","URSS"],"ussr-R230_Object_432U":["Object 432U",false,11,"Moyen","URSS"]};
+
+  const MODES = {
+    ctf:"Bataille standard", domination:"Rush", assault:"Assaut",
+    nations:"Bataille des nations", comp7:"Comp7", epic:"Bataille épique"
+  };
+
+  function lookupVehicle(raw){
+    if(!raw) return { label:"Inconnu", premium:null, tier:null, vType:null, nation:null };
+    const entry = TANKS_DB[raw];
+    if(entry){
+      const [name, premium, tier, vType, nation] = entry;
+      return { label: name + " (" + (nation||"?") + ")", premium: premium, tier: tier, vType: vType, nation: nation };
+    }
+    // repli heuristique si le char n'est pas dans la base (ex. véhicule très récent)
+    const parts = raw.split("-");
+    const nationKey = parts[0] || "";
+    const nation = NATIONS[nationKey] || nationKey;
+    let tag = parts.slice(1).join("-") || raw;
+    tag = tag.replace(/^[A-Za-z]{1,3}\d+_/,"");
+    tag = tag.replace(/_/g," ").trim();
+    return { label: (tag || raw) + " (" + nation + ")", premium: null, tier: null, vType: null, nation: nation };
+  }
+  function formatMode(gameplayID, battleType){
+    const base = MODES[gameplayID] || (gameplayID ? gameplayID.toUpperCase() : "Inconnu");
+    if(battleType !== 1) return base + " *";
+    return base;
+  }
+  function parseWotDate(str){
+    // format: "30.06.2026 15:49:04"
+    if(!str) return null;
+    const m = str.match(/(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/);
+    if(!m) return null;
+    return new Date(+m[3], +m[2]-1, +m[1], +m[4], +m[5], +m[6]);
+  }
+
+  // ---------------------------------------------------------------------
+  // Replay parsing
+  // ---------------------------------------------------------------------
+  async function parseReplayBlocks(file){
+    const buf = await file.arrayBuffer();
+    const dv = new DataView(buf);
+    if(buf.byteLength < 8) throw new Error("fichier trop court");
+    const numBlocks = dv.getUint32(4, true);
+    if(numBlocks < 1 || numBlocks > 4) throw new Error("format non reconnu");
+    let offset = 8;
+    const blocks = [];
+    for(let i=0;i<numBlocks;i++){
+      if(offset+4 > buf.byteLength) throw new Error("bloc tronqué");
+      const len = dv.getUint32(offset, true); offset += 4;
+      if(offset+len > buf.byteLength) throw new Error("bloc tronqué");
+      const bytes = new Uint8Array(buf, offset, len);
+      offset += len;
+      const text = new TextDecoder("utf-8").decode(bytes);
+      blocks.push(JSON.parse(text));
+    }
+    return blocks;
+  }
+
+  function buildRecords(blocks, fileName){
+    const b0 = blocks[0];
+    const b1 = blocks.length > 1 ? blocks[1] : null;
+    const results = (b1 && b1[0]) ? b1[0] : null;
+
+    let personal = null;
+    if(results && results.personal){
+      const k = Object.keys(results.personal)[0];
+      personal = results.personal[k];
+    }
+    const common = results ? results.common : null;
+    const winnerTeam = common ? common.winnerTeam : null;
+    const playerTeam = personal ? personal.team : null;
+
+    // Assistance totale (radio + chenille + étourdissement + fumée + inspiration)
+    let personalAssist = null;
+    if(personal){
+      personalAssist = (personal.damageAssistedRadio||0) + (personal.damageAssistedTrack||0) + (personal.damageAssistedStun||0) + (personal.damageAssistedSmoke||0) + (personal.damageAssistedInspire||0);
+    }
+
+    let team1Alive = null, team2Alive = null, team1Total = null, team2Total = null, team1Health = null, team2Health = null;
+    if(results && results.vehicles){
+      team1Alive = 0; team2Alive = 0; team1Total = 0; team2Total = 0;
+      Object.values(results.vehicles).forEach(arr => {
+        const v = arr && arr[0];
+        if(!v) return;
+        if(v.team === 1){ team1Total++; if(v.health > 0) team1Alive++; }
+        if(v.team === 2){ team2Total++; if(v.health > 0) team2Alive++; }
+      });
+    }
+    // Le score d'une équipe = nombre de chars détruits dans l'équipe adverse
+    const team1Score = (team2Total != null && team2Alive != null) ? (team2Total - team2Alive) : null;
+    const team2Score = (team1Total != null && team1Alive != null) ? (team1Total - team1Alive) : null;
+    if(common && common.teamHealth){
+      team1Health = common.teamHealth["1"] ?? null;
+      team2Health = common.teamHealth["2"] ?? null;
+    }
+
+    let result = "inconnue";
+    if(results){
+      if(winnerTeam === 0) result = "égalité";
+      else if(winnerTeam != null && playerTeam != null) result = (winnerTeam === playerTeam) ? "victoire" : "défaite";
+    }
+
+    const dateObj = parseWotDate(b0.dateTime);
+    const arenaUniqueID = results ? String(results.arenaUniqueID) : ("noresults_" + fileName + "_" + (b0.dateTime||""));
+    const vehicleInfo = lookupVehicle(b0.playerVehicle);
+    const mapLabel = b0.mapDisplayName || b0.mapName || "Carte inconnue";
+
+    // --- Données globales (tous les chars des deux équipes, pas seulement le joueur) ---
+    let globalBattle = null;
+    let globalParticipants = null;
+    if(results && results.vehicles && b0.vehicles && common){
+      globalBattle = {
+        id: arenaUniqueID,
+        map: mapLabel,
+        durationSec: common.duration ?? null,
+        winnerTeam: winnerTeam,
+        team1Score: team1Score,
+        team2Score: team2Score,
+        dateObj: dateObj ? dateObj.getTime() : 0
+      };
+      globalParticipants = [];
+      Object.keys(results.vehicles).forEach(vehId => {
+        const stat = results.vehicles[vehId] && results.vehicles[vehId][0];
+        const info0 = b0.vehicles[vehId];
+        if(!stat || !info0) return;
+        const tag = (info0.vehicleType || "").replace(":", "-");
+        const vInfo = lookupVehicle(tag);
+        const assist = (stat.damageAssistedRadio||0) + (stat.damageAssistedTrack||0) + (stat.damageAssistedStun||0) + (stat.damageAssistedSmoke||0) + (stat.damageAssistedInspire||0);
+        let outcome = "inconnue";
+        if(winnerTeam === 0) outcome = "égalité";
+        else if(winnerTeam != null && stat.team != null) outcome = (winnerTeam === stat.team) ? "victoire" : "défaite";
+        globalParticipants.push({
+          battleId: arenaUniqueID,
+          map: mapLabel,
+          tag: tag,
+          label: vInfo.label,
+          nation: vInfo.nation,
+          tier: vInfo.tier,
+          vType: vInfo.vType,
+          premium: vInfo.premium,
+          team: stat.team,
+          outcome: outcome,
+          damageDealt: stat.damageDealt || 0,
+          damageAssist: assist,
+          kills: stat.kills || 0
+        });
+      });
+    }
+
+    const summary = {
+      id: arenaUniqueID,
+      fileName: fileName,
+      dateTime: b0.dateTime || "",
+      dateObj: dateObj ? dateObj.getTime() : 0,
+      map: mapLabel,
+      mode: formatMode(b0.gameplayID, b0.battleType),
+      server: b0.serverName || "",
+      clientVersion: b0.clientVersionFromExe || "",
+      vehicleRaw: b0.playerVehicle || "",
+      vehicleLabel: vehicleInfo.label,
+      vehiclePremium: vehicleInfo.premium,
+      vehicleTier: vehicleInfo.tier,
+      vehicleType: vehicleInfo.vType,
+      vehicleNation: vehicleInfo.nation,
+      result: result,
+      durationSec: common ? common.duration : null,
+      hasFullResults: !!results,
+      damageDealt: personal ? (personal.damageDealt ?? 0) : null,
+      damageAssist: personal ? personalAssist : null,
+      damageReceived: personal ? (personal.damageReceived ?? 0) : null,
+      kills: personal ? (personal.kills ?? 0) : null,
+      deaths: personal ? (personal.deathCount ?? 0) : null,
+      xp: personal ? (personal.xp ?? 0) : null,
+      credits: personal ? (personal.credits ?? 0) : null,
+      shots: personal ? (personal.shots ?? 0) : null,
+      piercings: personal ? (personal.piercings ?? 0) : null,
+      spotted: personal ? (personal.spotted ?? 0) : null,
+      survived: personal ? (personal.health > 0) : null,
+      lifeTimeSec: personal ? (personal.lifeTime ?? null) : null,
+      team: playerTeam ?? null,
+      team1Alive: team1Alive,
+      team2Alive: team2Alive,
+      team1Score: team1Score,
+      team2Score: team2Score,
+      team1Health: team1Health,
+      team2Health: team2Health
+    };
+
+    return { summary, globalBattle, globalParticipants };
+  }
+
+  // ---------------------------------------------------------------------
+  // Storage
+  // ---------------------------------------------------------------------
+  const STORAGE_KEY = "battles_index";
+
+  async function loadKey(key){
+    try{
+      const res = await window.storage.get(key, false);
+      if(res && res.value) return JSON.parse(res.value);
+      return [];
+    }catch(e){
+      return [];
+    }
+  }
+  async function saveKey(key, list){
+    try{
+      await window.storage.set(key, JSON.stringify(list), false);
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+  const loadIndex = () => loadKey(STORAGE_KEY);
+  const saveIndex = (list) => saveKey(STORAGE_KEY, list);
+  const GLOBAL_BATTLES_KEY = "global_battles";
+  const GLOBAL_PARTICIPANTS_KEY = "global_participants";
+
+  // ---------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------
+  let allBattles = [];
+  let globalBattles = [];
+  let globalParticipants = [];
+  let sortKey = "dateObj";
+  let sortDir = -1;
+  let activeTab = "player";
+  const charts = {};
+
+  // ---------------------------------------------------------------------
+  // DOM refs
+  // ---------------------------------------------------------------------
+  const $ = (id) => document.getElementById(id);
+  const dropzone = $("dropzone");
+  const fileInput = $("fileInput");
+  const importInput = $("importInput");
+  const progressWrap = $("progressWrap");
+  const progressBar = $("progressBar");
+  const progressText = $("progressText");
+  const logBox = $("logBox");
+  const dashboard = $("dashboard");
+  const emptyState = $("emptyState");
+  const tabsNav = $("tabsNav");
+
+  function log(msg){
+    const line = document.createElement("div");
+    line.textContent = msg;
+    logBox.prepend(line);
+    while(logBox.children.length > 12) logBox.removeChild(logBox.lastChild);
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeTab = btn.getAttribute("data-tab");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      $("tabPlayer").style.display = activeTab === "player" ? "block" : "none";
+      $("tabGlobal").style.display = activeTab === "global" ? "block" : "none";
+      if(activeTab === "global") renderGlobalTab();
+    });
+  });
+
+
+  // ---------------------------------------------------------------------
+  // File processing
+  // ---------------------------------------------------------------------
+  async function processFiles(fileList){
+    const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith(".wotreplay"));
+    if(files.length === 0){ log("Aucun fichier .wotreplay détecté."); return; }
+
+    progressWrap.style.display = "block";
+    progressText.style.display = "block";
+
+    const existingIds = new Set(allBattles.map(b => b.id));
+    let added = 0, dupes = 0, errors = 0;
+
+    for(let i=0;i<files.length;i++){
+      const file = files[i];
+      progressText.textContent = "Traitement " + (i+1) + " / " + files.length + " — " + file.name;
+      progressBar.style.width = Math.round(((i+1)/files.length)*100) + "%";
+      try{
+        const blocks = await parseReplayBlocks(file);
+        const { summary, globalBattle, globalParticipants: participants } = buildRecords(blocks, file.name);
+        if(existingIds.has(summary.id)){
+          dupes++;
+        }else{
+          allBattles.push(summary);
+          existingIds.add(summary.id);
+          if(globalBattle) globalBattles.push(globalBattle);
+          if(participants) globalParticipants.push(...participants);
+          added++;
+        }
+      }catch(e){
+        errors++;
+        log("Erreur sur " + file.name + " : " + e.message);
+      }
+      if(i % 5 === 0) await new Promise(r => setTimeout(r, 0)); // laisse respirer l'UI
+    }
+
+    progressText.textContent = "Terminé — " + added + " ajoutés, " + dupes + " doublons ignorés, " + errors + " erreurs.";
+    setTimeout(() => { progressWrap.style.display = "none"; }, 1500);
+
+    await Promise.all([
+      saveIndex(allBattles),
+      saveKey(GLOBAL_BATTLES_KEY, globalBattles),
+      saveKey(GLOBAL_PARTICIPANTS_KEY, globalParticipants)
+    ]);
+    log(added + " nouvelle(s) bataille(s) enregistrée(s) (" + dupes + " doublons, " + errors + " erreurs).");
+    populateFilters();
+    render();
+  }
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("keydown", (e) => { if(e.key === "Enter" || e.key === " ") fileInput.click(); });
+  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault(); dropzone.classList.remove("drag");
+    processFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener("change", (e) => processFiles(e.target.files));
+
+  // ---------------------------------------------------------------------
+  // Filters
+  // ---------------------------------------------------------------------
+  function populateFilters(){
+    const maps = [...new Set(allBattles.map(b => b.map))].sort();
+    const vehicles = [...new Set(allBattles.map(b => b.vehicleLabel))].sort();
+    fillSelect($("filterMap"), maps);
+    fillSelect($("filterVehicle"), vehicles);
+  }
+  function fillSelect(select, values){
+    const current = select.value;
+    select.innerHTML = '<option value="">' + (select.id === "filterMap" ? "Toutes" : "Tous") + "</option>";
+    values.forEach(v => {
+      const opt = document.createElement("option");
+      opt.value = v; opt.textContent = v;
+      select.appendChild(opt);
+    });
+    if(values.includes(current)) select.value = current;
+  }
+  function getFiltered(){
+    const map = $("filterMap").value;
+    const vehicle = $("filterVehicle").value;
+    const result = $("filterResult").value;
+    const premium = $("filterPremium").value;
+    const from = $("filterFrom").value ? new Date($("filterFrom").value).getTime() : null;
+    const to = $("filterTo").value ? new Date($("filterTo").value).getTime() + 86400000 : null;
+
+    return allBattles.filter(b => {
+      if(map && b.map !== map) return false;
+      if(vehicle && b.vehicleLabel !== vehicle) return false;
+      if(result && b.result !== result) return false;
+      if(premium === "premium" && b.vehiclePremium !== true) return false;
+      if(premium === "tech" && b.vehiclePremium !== false) return false;
+      if(from && b.dateObj < from) return false;
+      if(to && b.dateObj > to) return false;
+      return true;
+    });
+  }
+  ["filterMap","filterVehicle","filterResult","filterPremium","filterFrom","filterTo"].forEach(id => {
+    $(id).addEventListener("change", render);
+  });
+  $("btnClearFilters").addEventListener("click", () => {
+    $("filterMap").value=""; $("filterVehicle").value=""; $("filterResult").value=""; $("filterPremium").value="";
+    $("filterFrom").value=""; $("filterTo").value="";
+    render();
+  });
+
+  // ---------------------------------------------------------------------
+  // KPIs
+  // ---------------------------------------------------------------------
+  function avg(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+  function nf(n){ return Math.round(n).toLocaleString("fr-FR"); }
+
+  function renderKPIs(battles){
+    const withResults = battles.filter(b => b.hasFullResults);
+    const wins = withResults.filter(b => b.result === "victoire").length;
+    const winrate = withResults.length ? (wins/withResults.length*100) : 0;
+    const cumulMoyen = avg(withResults.map(b => (b.damageDealt||0) + (b.damageAssist||0)));
+    const xp = avg(withResults.map(b => b.xp || 0));
+    const survivalRate = withResults.length ? (withResults.filter(b=>b.survived).length/withResults.length*100) : 0;
+    const killsAvg = avg(withResults.map(b => b.kills || 0));
+
+    $("kpiCount").textContent = battles.length.toLocaleString("fr-FR");
+    $("kpiWinrate").textContent = winrate.toFixed(1) + "%";
+    $("kpiWinrate").className = "value mono " + (winrate >= 50 ? "victory" : "defeat");
+    $("kpiCumulMoyen").textContent = nf(cumulMoyen);
+    $("kpiXp").textContent = nf(xp);
+    $("kpiSurvival").textContent = survivalRate.toFixed(1) + "%";
+    $("kpiKills").textContent = killsAvg.toFixed(2);
+  }
+
+  // ---------------------------------------------------------------------
+  // Charts
+  // ---------------------------------------------------------------------
+  const CHART_COLORS = { brass:"#C4903F", victory:"#5E9270", defeat:"#B4544A", draw:"#8E9C9A", grid:"#2A3436", text:"#93A5A2" };
+
+  function destroyChart(key){ if(charts[key]){ charts[key].destroy(); delete charts[key]; } }
+
+  function baseOptions(){
+    return {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:CHART_COLORS.text, font:{family:"Inter", size:11} } } },
+      scales:{
+        x:{ ticks:{ color:CHART_COLORS.text, font:{size:10} }, grid:{ color:CHART_COLORS.grid } },
+        y:{ ticks:{ color:CHART_COLORS.text, font:{size:10} }, grid:{ color:CHART_COLORS.grid } }
+      }
+    };
+  }
+
+
+  // ---------------------------------------------------------------------
+  // Table
+  // ---------------------------------------------------------------------
+  let tableExpanded = false;
+  function renderTable(battles){
+    const sorted = battles.slice().sort((a,b) => {
+      let av = a[sortKey], bv = b[sortKey];
+      if(typeof av === "string") { av = av.toLowerCase(); bv = (bv||"").toLowerCase(); }
+      if(av === undefined || av === null) av = -Infinity;
+      if(bv === undefined || bv === null) bv = -Infinity;
+      if(av < bv) return -1*sortDir;
+      if(av > bv) return 1*sortDir;
+      return 0;
+    });
+    const visible = tableExpanded ? sorted : sorted.slice(0,5);
+    const tbody = $("tableBody");
+    tbody.innerHTML = "";
+    visible.forEach(b => {
+      const tr = document.createElement("tr");
+      const dateStr = b.dateObj ? new Date(b.dateObj).toLocaleString("fr-FR") : b.dateTime;
+      tr.innerHTML =
+        "<td class='mono'>" + dateStr + "</td>" +
+        "<td>" + b.map + "</td>" +
+        "<td>" + b.vehicleLabel + "</td>" +
+        "<td>" + (b.vehiclePremium === null ? "?" : (b.vehiclePremium ? "★ Oui" : "Non")) + "</td>" +
+        "<td>" + b.mode + "</td>" +
+        "<td class='result-" + b.result + "'>" + b.result + "</td>" +
+        "<td class='mono'>" + (b.damageDealt ?? "—") + "</td>" +
+        "<td class='mono'>" + (b.kills ?? "—") + "</td>" +
+        "<td class='mono'>" + (b.xp ?? "—") + "</td>" +
+        "<td class='mono'>" + (b.credits ?? "—") + "</td>" +
+        "<td class='mono'>" + (b.team1Score!=null && b.team2Score!=null ? (b.team1Score+" / "+b.team2Score) : "—") + "</td>" +
+        "<td>" + (b.survived === null ? "—" : (b.survived ? "Oui" : "Non")) + "</td>";
+      tbody.appendChild(tr);
+    });
+    $("tableCount").textContent = sorted.length + " bataille(s) affichée(s)";
+    const btn = $("btnToggleTable");
+    btn.style.display = sorted.length > 5 ? "inline-block" : "none";
+    btn.textContent = tableExpanded ? "Réduire" : "Afficher tout (" + sorted.length + ")";
+  }
+  $("btnToggleTable").addEventListener("click", () => { tableExpanded = !tableExpanded; render(); });
+  document.querySelectorAll("th[data-key]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.getAttribute("data-key");
+      if(sortKey === key) sortDir *= -1; else { sortKey = key; sortDir = -1; }
+      render();
+    });
+  });
+
+  // ---------------------------------------------------------------------
+  // Statistiques globales — état (tri, dépliement)
+  // ---------------------------------------------------------------------
+  let gVehicleSortKey = "count", gVehicleSortDir = -1;
+  let gVehicleExpanded = false;
+  let gExpandedVehicleTag = null;
+  let gMapSortKey = "count", gMapSortDir = -1;
+  let gMapExpanded = false;
+
+  function getFilteredVehicleAgg(){
+    const nation = $("gFilterNation").value;
+    const vType = $("gFilterType").value;
+    const tier = $("gFilterTier").value;
+    const premium = $("gFilterPremium").value;
+    return computeVehicleAggregates().filter(v => {
+      if(nation && v.nation !== nation) return false;
+      if(vType && v.vType !== vType) return false;
+      if(tier && String(v.tier) !== tier) return false;
+      if(premium === "premium" && v.premium !== true) return false;
+      if(premium === "tech" && v.premium !== false) return false;
+      return true;
+    });
+  }
+
+  function populateVehicleFilters(vehicleAgg){
+    const nations = [...new Set(vehicleAgg.map(v=>v.nation).filter(Boolean))].sort();
+    const types = [...new Set(vehicleAgg.map(v=>v.vType).filter(Boolean))].sort();
+    const tiers = [...new Set(vehicleAgg.map(v=>v.tier).filter(t=>t!=null))].sort((a,b)=>a-b);
+    fillSelectOptions($("gFilterNation"), nations, "Toutes");
+    fillSelectOptions($("gFilterType"), types, "Tous");
+    fillSelectOptions($("gFilterTier"), tiers.map(String), "Tous");
+  }
+  function fillSelectOptions(select, values, defaultLabel){
+    const current = select.value;
+    select.innerHTML = '<option value="">' + defaultLabel + '</option>';
+    values.forEach(v => {
+      const opt = document.createElement("option");
+      opt.value = v; opt.textContent = v;
+      select.appendChild(opt);
+    });
+    if(values.includes(current)) select.value = current;
+  }
+
+  function sortByKey(arr, key, dir){
+    return arr.slice().sort((a,b) => {
+      let av = a[key], bv = b[key];
+      if(typeof av === "string"){ av = (av||"").toLowerCase(); bv = (bv||"").toLowerCase(); }
+      if(av === undefined || av === null) av = -Infinity;
+      if(bv === undefined || bv === null) bv = -Infinity;
+      if(av < bv) return -1*dir;
+      if(av > bv) return 1*dir;
+      return 0;
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Statistiques globales — chars (récurrence, taux de victoire, top 5 cartes)
+  // ---------------------------------------------------------------------
+  function computeVehicleAggregates(){
+    const agg = {};
+    globalParticipants.forEach(p => {
+      if(!agg[p.tag]){
+        agg[p.tag] = { tag:p.tag, label:p.label, nation:p.nation, tier:p.tier, vType:p.vType, premium:p.premium, count:0, wins:0, decided:0, dmgAssistSum:0, byMap:{} };
+      }
+      const a = agg[p.tag];
+      a.count++;
+      const combined = (p.damageDealt||0) + (p.damageAssist||0);
+      a.dmgAssistSum += combined;
+      if(p.outcome === "victoire"){ a.wins++; a.decided++; }
+      else if(p.outcome === "défaite"){ a.decided++; }
+      if(!a.byMap[p.map]) a.byMap[p.map] = { sum:0, count:0, wins:0, decided:0 };
+      a.byMap[p.map].sum += combined;
+      a.byMap[p.map].count++;
+      if(p.outcome === "victoire"){ a.byMap[p.map].wins++; a.byMap[p.map].decided++; }
+      else if(p.outcome === "défaite"){ a.byMap[p.map].decided++; }
+    });
+    return Object.values(agg).map(a => ({
+      ...a,
+      winrate: a.decided ? (a.wins/a.decided*100) : null,
+      avgCombined: a.count ? (a.dmgAssistSum/a.count) : 0
+    }));
+  }
+
+  function computeMapAggregates(){
+    const agg = {};
+    globalBattles.forEach(b => {
+      if(!agg[b.map]) agg[b.map] = { map:b.map, count:0, durSum:0, durCount:0, score1Sum:0, score2Sum:0, scoreCount:0 };
+      const a = agg[b.map];
+      a.count++;
+      if(b.durationSec != null){ a.durSum += b.durationSec; a.durCount++; }
+      if(b.team1Score != null && b.team2Score != null){ a.score1Sum += b.team1Score; a.score2Sum += b.team2Score; a.scoreCount++; }
+    });
+    return Object.values(agg).map(a => ({
+      ...a,
+      avgDuration: a.durCount ? (a.durSum/a.durCount) : null,
+      avgScore1: a.scoreCount ? (a.score1Sum/a.scoreCount) : null,
+      avgScore2: a.scoreCount ? (a.score2Sum/a.scoreCount) : null
+    }));
+  }
+
+  function computeMapSpawnAggregates(){
+    const groups = {};
+    globalBattles.forEach(b => {
+      if(b.winnerTeam === null || b.winnerTeam === undefined || b.winnerTeam === 0) return; // égalité : pas de décision
+      [1,2].forEach(team => {
+        const key = b.map + "|" + team;
+        if(!groups[key]) groups[key] = { map:b.map, team:team, wins:0, total:0 };
+        groups[key].total++;
+        if(b.winnerTeam === team) groups[key].wins++;
+      });
+    });
+    return Object.values(groups).sort((a,b) => a.map.localeCompare(b.map) || a.team - b.team);
+  }
+
+  function computePremiumDistribution(){
+    const perBattle = {};
+    globalParticipants.forEach(p => {
+      if(!(p.battleId in perBattle)) perBattle[p.battleId] = 0;
+      if(p.premium === true) perBattle[p.battleId]++;
+    });
+    return Object.values(perBattle);
+  }
+
+  // Analyse du matchmaking : écart de tiers observé entre les chars présents dans chaque bataille
+  // tierFilter (optionnel) : ne garde que les batailles où ce tier est présent parmi les chars
+  function computeMatchmakingStats(tierFilter){
+    const byBattle = {};
+    globalParticipants.forEach(p => {
+      if(p.tier == null) return;
+      if(!byBattle[p.battleId]) byBattle[p.battleId] = new Set();
+      byBattle[p.battleId].add(p.tier);
+    });
+    const counts = { zero:0, one:0, two:0, other:0 };
+    Object.values(byBattle).forEach(set => {
+      if(tierFilter != null && !set.has(tierFilter)) return;
+      const n = set.size;
+      if(n === 1) counts.zero++;
+      else if(n === 2) counts.one++;
+      else if(n === 3) counts.two++;
+      else counts.other++;
+    });
+    return counts;
+  }
+
+  function fmtDuration(sec){
+    if(sec == null) return "—";
+    const m = Math.floor(sec/60), s = Math.round(sec%60);
+    return m + "min " + String(s).padStart(2,"0") + "s";
+  }
+
+  function renderVehicleSection(){
+    const fullAgg = computeVehicleAggregates();
+    populateVehicleFilters(fullAgg);
+    const vehicleAgg = getFilteredVehicleAgg();
+    const sorted = sortByKey(vehicleAgg, gVehicleSortKey, gVehicleSortDir);
+    const visible = gVehicleExpanded ? sorted : sorted.slice(0,5);
+    const tbody = $("gVehicleTableBody");
+    tbody.innerHTML = "";
+    if(vehicleAgg.length === 0){
+      tbody.innerHTML = "<tr><td colspan='8' style='color:var(--text-dim);'>Aucun char ne correspond à ces filtres.</td></tr>";
+    }
+    visible.forEach(v => {
+      const tr = document.createElement("tr");
+      const rate = v.winrate;
+      tr.innerHTML =
+        "<td><button class='veh-link' data-tag=\"" + v.tag + "\" style='background:none;border:none;padding:0;color:var(--text);font-weight:600;cursor:pointer;text-decoration:underline dotted;font-family:inherit;font-size:inherit;'>" + v.label + "</button></td>" +
+        "<td>" + (v.nation||"—") + "</td>" +
+        "<td class='mono'>" + (v.tier ?? "—") + "</td>" +
+        "<td>" + (v.vType||"—") + "</td>" +
+        "<td>" + (v.premium===null?"?":(v.premium?"★ Oui":"Non")) + "</td>" +
+        "<td class='mono'>" + v.count + "</td>" +
+        "<td class='mono " + (rate==null?"":(rate>=50?"result-victoire":"result-défaite")) + "'>" + (rate==null?"—":rate.toFixed(1)+"%") + "</td>" +
+        "<td class='mono'>" + nf(v.avgCombined) + "</td>";
+      tbody.appendChild(tr);
+      if(gExpandedVehicleTag === v.tag){
+        const top5 = Object.entries(v.byMap).map(([map,d]) => ({ map, count:d.count, avg:d.sum/d.count, winrate: d.decided ? (d.wins/d.decided*100) : null })).sort((a,b)=>b.avg-a.avg).slice(0,5);
+        let inner = "<table style='width:100%;'><thead><tr><th>#</th><th>Carte</th><th>Batailles</th><th>Cumul Moyen</th><th>Taux de victoire</th></tr></thead><tbody>";
+        top5.forEach((e,i) => {
+          const rate = e.winrate;
+          inner += "<tr><td class='mono'>"+(i+1)+"</td><td>"+e.map+"</td><td class='mono'>"+e.count+"</td><td class='mono'>"+nf(e.avg)+"</td><td class='mono "+(rate==null?"":(rate>=50?"result-victoire":"result-défaite"))+"'>"+(rate==null?"—":rate.toFixed(1)+"%")+"</td></tr>";
+        });
+        inner += "</tbody></table>";
+        const trExp = document.createElement("tr");
+        trExp.innerHTML = "<td colspan='8' style='background:var(--panel-alt);'>" + inner + "</td>";
+        tbody.appendChild(trExp);
+      }
+    });
+    $("gVehicleCount").textContent = vehicleAgg.length + " char(s) distinct(s)";
+    const btn = $("btnToggleVehicles");
+    btn.style.display = vehicleAgg.length > 5 ? "inline-block" : "none";
+    btn.textContent = gVehicleExpanded ? "Réduire" : "Afficher tout (" + vehicleAgg.length + ")";
+
+    tbody.querySelectorAll(".veh-link").forEach(el => {
+      el.addEventListener("click", () => {
+        const tag = el.getAttribute("data-tag");
+        gExpandedVehicleTag = (gExpandedVehicleTag === tag) ? null : tag;
+        renderVehicleSection();
+      });
+    });
+  }
+
+  function computeMapVehicleBreakdown(map){
+    const agg = {};
+    globalParticipants.forEach(p => {
+      if(p.map !== map) return;
+      if(!agg[p.tag]) agg[p.tag] = { label:p.label, count:0, wins:0, decided:0, sum:0 };
+      const a = agg[p.tag];
+      a.count++;
+      a.sum += (p.damageDealt||0) + (p.damageAssist||0);
+      if(p.outcome === "victoire"){ a.wins++; a.decided++; }
+      else if(p.outcome === "défaite"){ a.decided++; }
+    });
+    return Object.values(agg).map(a => ({
+      label:a.label, count:a.count, avg: a.count ? a.sum/a.count : 0,
+      winrate: a.decided ? (a.wins/a.decided*100) : null
+    })).sort((a,b) => b.avg - a.avg).slice(0,5);
+  }
+
+  let gExpandedMap = null;
+  function renderMapSection(){
+    const mapAgg = computeMapAggregates();
+    const sorted = sortByKey(mapAgg, gMapSortKey, gMapSortDir);
+    const visible = gMapExpanded ? sorted : sorted.slice(0,5);
+    const tbody = $("gMapTableBody");
+    tbody.innerHTML = "";
+    if(mapAgg.length === 0){
+      tbody.innerHTML = "<tr><td colspan='5' style='color:var(--text-dim);'>Pas encore de bataille avec résultat complet.</td></tr>";
+    }
+    visible.forEach(m => {
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td><button class='map-link' data-map=\"" + m.map + "\" style='background:none;border:none;padding:0;color:var(--text);font-weight:600;cursor:pointer;text-decoration:underline dotted;font-family:inherit;font-size:inherit;'>" + m.map + "</button></td>" +
+        "<td class='mono'>" + m.count + "</td>" +
+        "<td class='mono'>" + (m.avgDuration!=null ? fmtDuration(m.avgDuration) : "—") + "</td>" +
+        "<td class='mono'>" + (m.avgScore1!=null ? m.avgScore1.toFixed(1) : "—") + "</td>" +
+        "<td class='mono'>" + (m.avgScore2!=null ? m.avgScore2.toFixed(1) : "—") + "</td>";
+      tbody.appendChild(tr);
+      if(gExpandedMap === m.map){
+        const top5 = computeMapVehicleBreakdown(m.map);
+        let inner = "<table style='width:100%;'><thead><tr><th>#</th><th>Char</th><th>Taux de victoire</th><th>Cumul Moyen</th></tr></thead><tbody>";
+        top5.forEach((v,i) => {
+          const r = v.winrate;
+          inner += "<tr><td class='mono'>"+(i+1)+"</td><td>"+v.label+"</td><td class='mono "+(r==null?"":(r>=50?"result-victoire":"result-défaite"))+"'>"+(r==null?"—":r.toFixed(1)+"%")+"</td><td class='mono'>"+nf(v.avg)+"</td></tr>";
+        });
+        inner += "</tbody></table>";
+        const trExp = document.createElement("tr");
+        trExp.innerHTML = "<td colspan='5' style='background:var(--panel-alt);'>" + inner + "</td>";
+        tbody.appendChild(trExp);
+      }
+    });
+    $("gMapCount").textContent = mapAgg.length + " carte(s) distincte(s)";
+    const btn = $("btnToggleMaps");
+    btn.style.display = mapAgg.length > 5 ? "inline-block" : "none";
+    btn.textContent = gMapExpanded ? "Réduire" : "Afficher tout (" + mapAgg.length + ")";
+    tbody.querySelectorAll(".map-link").forEach(el => {
+      el.addEventListener("click", () => {
+        const map = el.getAttribute("data-map");
+        gExpandedMap = (gExpandedMap === map) ? null : map;
+        renderMapSection();
+      });
+    });
+  }
+
+  function renderSpawnSection(){
+    const spawnStats = computeMapSpawnAggregates();
+    const byMap = {};
+    spawnStats.forEach(s => { if(!byMap[s.map]) byMap[s.map] = {}; byMap[s.map][s.team] = s; });
+    const spawnMaps = Object.keys(byMap).sort();
+    const team1Data = spawnMaps.map(m => byMap[m][1] ? Math.round(byMap[m][1].wins/byMap[m][1].total*1000)/10 : null);
+    const team2Data = spawnMaps.map(m => byMap[m][2] ? Math.round(byMap[m][2].wins/byMap[m][2].total*1000)/10 : null);
+    destroyChart("spawn");
+    if(spawnMaps.length > 0){
+      charts.spawn = new Chart($("chartSpawn"), {
+        type:"bar",
+        data:{
+          labels: spawnMaps,
+          datasets:[
+            { label:"Équipe 1", data: team1Data, backgroundColor: CHART_COLORS.brass },
+            { label:"Équipe 2", data: team2Data, backgroundColor: CHART_COLORS.draw }
+          ]
+        },
+        options: Object.assign(baseOptions(), {
+          scales:{
+            x:{ ticks:{ color:CHART_COLORS.text, font:{size:10} }, grid:{ color:CHART_COLORS.grid } },
+            y:{ min:0, max:100, ticks:{ color:CHART_COLORS.text, font:{size:10}, callback:(v)=>v+"%" }, grid:{ color:CHART_COLORS.grid } }
+          }
+        })
+      });
+    }
+  }
+
+  function renderMatchmakingSection(){
+    const tierSel = $("gmmFilterTier");
+    const prevTier = tierSel.value;
+    const knownTiers = [...new Set(globalParticipants.map(p=>p.tier).filter(t=>t!=null))].sort((a,b)=>a-b);
+    fillSelectOptions(tierSel, knownTiers.map(String), "Tous");
+    if(knownTiers.map(String).includes(prevTier)) tierSel.value = prevTier;
+    const tierFilter = tierSel.value ? parseInt(tierSel.value,10) : null;
+
+    const c = computeMatchmakingStats(tierFilter);
+    $("mmZero").textContent = c.zero;
+    $("mmOne").textContent = c.one;
+    $("mmTwo").textContent = c.two;
+    destroyChart("mm");
+    charts.mm = new Chart($("chartMatchmaking"), {
+      type:"bar",
+      data:{
+        labels:["0", "+1/-1", "+2/-2"],
+        datasets:[{ label:"Parties", data:[c.zero, c.one, c.two], backgroundColor:[CHART_COLORS.draw, CHART_COLORS.brass, CHART_COLORS.defeat] }]
+      },
+      options: Object.assign(baseOptions(), { plugins:{ legend:{ display:false } } })
+    });
+  }
+
+  function renderGlobalTab(){
+    const vehicleAgg = computeVehicleAggregates();
+    const mapAgg = computeMapAggregates();
+    const premiumDist = computePremiumDistribution();
+    $("gkpiBattles").textContent = globalBattles.length.toLocaleString("fr-FR");
+    $("gkpiParticipations").textContent = globalParticipants.length.toLocaleString("fr-FR");
+    $("gkpiUniqueVehicles").textContent = vehicleAgg.length.toLocaleString("fr-FR");
+    $("gkpiUniqueMaps").textContent = mapAgg.length.toLocaleString("fr-FR");
+    $("gkpiPremiumAvg").textContent = avg(premiumDist).toFixed(1);
+
+    renderVehicleSection();
+    renderMapSection();
+    renderSpawnSection();
+    renderMatchmakingSection();
+
+    // Charts nation / type / tier
+    const nationCounts = {}, typeCounts = {}, tierCounts = {};
+    globalParticipants.forEach(p => {
+      const n = p.nation || "Inconnu"; nationCounts[n] = (nationCounts[n]||0)+1;
+      const t = p.vType || "Inconnu"; typeCounts[t] = (typeCounts[t]||0)+1;
+      const ti = p.tier != null ? "Tier " + p.tier : "Inconnu"; tierCounts[ti] = (tierCounts[ti]||0)+1;
+    });
+
+    destroyChart("nation");
+    const nationEntries = Object.entries(nationCounts).sort((a,b)=>a[1]-b[1]);
+    charts.nation = new Chart($("chartNation"), {
+      type:"bar",
+      data:{ labels:nationEntries.map(e=>e[0]), datasets:[{ label:"Chars", data:nationEntries.map(e=>e[1]), backgroundColor:CHART_COLORS.brass }] },
+      options: Object.assign(baseOptions(), { indexAxis:"y", plugins:{ legend:{ display:false } } })
+    });
+
+    destroyChart("vtype");
+    const typeEntries = Object.entries(typeCounts).sort((a,b)=>a[1]-b[1]);
+    charts.vtype = new Chart($("chartVType"), {
+      type:"bar",
+      data:{ labels:typeEntries.map(e=>e[0]), datasets:[{ label:"Chars", data:typeEntries.map(e=>e[1]), backgroundColor:CHART_COLORS.draw }] },
+      options: Object.assign(baseOptions(), { indexAxis:"y", plugins:{ legend:{ display:false } } })
+    });
+
+    destroyChart("tier");
+    const tierEntries = Object.entries(tierCounts).sort((a,b) => {
+      const na = parseInt(a[0].replace(/\D/g,""))||99, nb = parseInt(b[0].replace(/\D/g,""))||99;
+      return na - nb;
+    });
+    charts.tier = new Chart($("chartTier"), {
+      type:"bar",
+      data:{ labels:tierEntries.map(e=>e[0]), datasets:[{ label:"Chars", data:tierEntries.map(e=>e[1]), backgroundColor:CHART_COLORS.brass }] },
+      options: Object.assign(baseOptions(), { plugins:{ legend:{ display:false } } })
+    });
+  }
+
+  // Tri au clic sur les en-têtes (une seule fois, les th sont statiques)
+  document.querySelectorAll("#gVehicleHead th[data-key]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.getAttribute("data-key");
+      if(gVehicleSortKey === key) gVehicleSortDir *= -1; else { gVehicleSortKey = key; gVehicleSortDir = -1; }
+      renderVehicleSection();
+    });
+  });
+  document.querySelectorAll("#gMapHead th[data-key]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.getAttribute("data-key");
+      if(gMapSortKey === key) gMapSortDir *= -1; else { gMapSortKey = key; gMapSortDir = -1; }
+      renderMapSection();
+    });
+  });
+  $("btnToggleVehicles").addEventListener("click", () => { gVehicleExpanded = !gVehicleExpanded; renderVehicleSection(); });
+  $("btnToggleMaps").addEventListener("click", () => { gMapExpanded = !gMapExpanded; renderMapSection(); });
+  ["gFilterNation","gFilterType","gFilterTier","gFilterPremium"].forEach(id => {
+    $(id).addEventListener("change", () => renderVehicleSection());
+  });
+  $("gBtnClearFilters").addEventListener("click", () => {
+    $("gFilterNation").value=""; $("gFilterType").value=""; $("gFilterTier").value=""; $("gFilterPremium").value="";
+    renderVehicleSection();
+  });
+  $("gmmFilterTier").addEventListener("change", () => renderMatchmakingSection());
+
+  // ---------------------------------------------------------------------
+  // Mes Chars (perspective personnelle) — état
+  // ---------------------------------------------------------------------
+  let pVehicleSortKey = "count", pVehicleSortDir = -1;
+  let pVehicleExpanded = false;
+  let pExpandedVehicleTag = null;
+  let pMapSortKey = "count", pMapSortDir = -1;
+  let pMapExpanded = false;
+
+  function computeMyVehicleAggregates(){
+    const agg = {};
+    allBattles.forEach(b => {
+      if(!b.hasFullResults) return;
+      const tag = b.vehicleRaw;
+      if(!agg[tag]){
+        agg[tag] = { tag, label:b.vehicleLabel, nation:b.vehicleNation, tier:b.vehicleTier, vType:b.vehicleType, premium:b.vehiclePremium,
+          count:0, wins:0, decided:0, dmgAssistSum:0, creditsSum:0, byMap:{} };
+      }
+      const a = agg[tag];
+      a.count++;
+      const combined = (b.damageDealt||0) + (b.damageAssist||0);
+      a.dmgAssistSum += combined;
+      a.creditsSum += (b.credits||0);
+      if(b.result === "victoire"){ a.wins++; a.decided++; }
+      else if(b.result === "défaite"){ a.decided++; }
+      if(!a.byMap[b.map]) a.byMap[b.map] = { sum:0, count:0, wins:0, decided:0 };
+      a.byMap[b.map].sum += combined;
+      a.byMap[b.map].count++;
+      if(b.result === "victoire"){ a.byMap[b.map].wins++; a.byMap[b.map].decided++; }
+      else if(b.result === "défaite"){ a.byMap[b.map].decided++; }
+    });
+    return Object.values(agg).map(a => ({
+      ...a,
+      winrate: a.decided ? (a.wins/a.decided*100) : null,
+      avgCombined: a.count ? (a.dmgAssistSum/a.count) : 0,
+      avgCredits: a.count ? (a.creditsSum/a.count) : 0
+    }));
+  }
+
+  function getFilteredMyVehicleAgg(){
+    const nation = $("pFilterNation").value;
+    const vType = $("pFilterType").value;
+    const tier = $("pFilterTier").value;
+    const premium = $("pFilterPremium").value;
+    return computeMyVehicleAggregates().filter(v => {
+      if(nation && v.nation !== nation) return false;
+      if(vType && v.vType !== vType) return false;
+      if(tier && String(v.tier) !== tier) return false;
+      if(premium === "premium" && v.premium !== true) return false;
+      if(premium === "tech" && v.premium !== false) return false;
+      return true;
+    });
+  }
+
+  function renderMyVehicleSection(){
+    const fullAgg = computeMyVehicleAggregates();
+    populateFilterOptions("pFilterNation","pFilterType","pFilterTier", fullAgg);
+    const vehicleAgg = getFilteredMyVehicleAgg();
+    const sorted = sortByKey(vehicleAgg, pVehicleSortKey, pVehicleSortDir);
+    const visible = pVehicleExpanded ? sorted : sorted.slice(0,5);
+    const tbody = $("pVehicleTableBody");
+    tbody.innerHTML = "";
+    if(vehicleAgg.length === 0){
+      tbody.innerHTML = "<tr><td colspan='10' style='color:var(--text-dim);'>Aucun char ne correspond à ces filtres.</td></tr>";
+    }
+    visible.forEach(v => {
+      const rate = v.winrate;
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td><button class='veh-link' data-tag=\"" + v.tag + "\" style='background:none;border:none;padding:0;color:var(--text);font-weight:600;cursor:pointer;text-decoration:underline dotted;font-family:inherit;font-size:inherit;'>" + v.label + "</button></td>" +
+        "<td>" + (v.nation||"—") + "</td>" +
+        "<td class='mono'>" + (v.tier ?? "—") + "</td>" +
+        "<td>" + (v.vType||"—") + "</td>" +
+        "<td>" + (v.premium===null?"?":(v.premium?"★ Oui":"Non")) + "</td>" +
+        "<td class='mono'>" + v.count + "</td>" +
+        "<td class='mono " + (rate==null?"":(rate>=50?"result-victoire":"result-défaite")) + "'>" + (rate==null?"—":rate.toFixed(1)+"%") + "</td>" +
+        "<td class='mono'>" + nf(v.avgCombined) + "</td>" +
+        "<td class='mono'>" + nf(v.creditsSum) + "</td>" +
+        "<td class='mono'>" + nf(v.avgCredits) + "</td>";
+      tbody.appendChild(tr);
+      if(pExpandedVehicleTag === v.tag){
+        const perMap = Object.entries(v.byMap).map(([map,d]) => ({ map, count:d.count, avg:d.sum/d.count, winrate: d.decided ? (d.wins/d.decided*100) : null })).sort((a,b)=>b.avg-a.avg);
+        let inner = "<table style='width:100%;'><thead><tr><th>Carte</th><th>Batailles</th><th>Cumul Moyen</th><th>Taux de victoire</th></tr></thead><tbody>";
+        perMap.forEach(e => {
+          const r = e.winrate;
+          inner += "<tr><td>"+e.map+"</td><td class='mono'>"+e.count+"</td><td class='mono'>"+nf(e.avg)+"</td><td class='mono "+(r==null?"":(r>=50?"result-victoire":"result-défaite"))+"'>"+(r==null?"—":r.toFixed(1)+"%")+"</td></tr>";
+        });
+        inner += "</tbody></table>";
+        const trExp = document.createElement("tr");
+        trExp.innerHTML = "<td colspan='10' style='background:var(--panel-alt);'>" + inner + "</td>";
+        tbody.appendChild(trExp);
+      }
+    });
+    $("pVehicleCount").textContent = vehicleAgg.length + " char(s) distinct(s)";
+    const btn = $("btnTogglePVehicles");
+    btn.style.display = vehicleAgg.length > 5 ? "inline-block" : "none";
+    btn.textContent = pVehicleExpanded ? "Réduire" : "Afficher tout (" + vehicleAgg.length + ")";
+
+    tbody.querySelectorAll(".veh-link").forEach(el => {
+      el.addEventListener("click", () => {
+        const tag = el.getAttribute("data-tag");
+        pExpandedVehicleTag = (pExpandedVehicleTag === tag) ? null : tag;
+        renderMyVehicleSection();
+      });
+    });
+  }
+
+  function populateFilterOptions(nationId, typeId, tierId, agg){
+    const nations = [...new Set(agg.map(v=>v.nation).filter(Boolean))].sort();
+    const types = [...new Set(agg.map(v=>v.vType).filter(Boolean))].sort();
+    const tiers = [...new Set(agg.map(v=>v.tier).filter(t=>t!=null))].sort((a,b)=>a-b);
+    fillSelectOptions($(nationId), nations, "Toutes");
+    fillSelectOptions($(typeId), types, "Tous");
+    fillSelectOptions($(tierId), tiers.map(String), "Tous");
+  }
+
+  // ---------------------------------------------------------------------
+  // Cartes (perspective personnelle)
+  // ---------------------------------------------------------------------
+  function computeMyMapAggregates(){
+    const agg = {};
+    allBattles.forEach(b => {
+      if(!b.hasFullResults) return;
+      if(!agg[b.map]) agg[b.map] = { map:b.map, count:0, durSum:0, durCount:0, score1Sum:0, score2Sum:0, scoreCount:0 };
+      const a = agg[b.map];
+      a.count++;
+      if(b.durationSec != null){ a.durSum += b.durationSec; a.durCount++; }
+      if(b.team1Score != null && b.team2Score != null){ a.score1Sum += b.team1Score; a.score2Sum += b.team2Score; a.scoreCount++; }
+    });
+    return Object.values(agg).map(a => ({
+      ...a,
+      avgDuration: a.durCount ? (a.durSum/a.durCount) : null,
+      avgScore1: a.scoreCount ? (a.score1Sum/a.scoreCount) : null,
+      avgScore2: a.scoreCount ? (a.score2Sum/a.scoreCount) : null
+    }));
+  }
+
+  function computeMyMapVehicleBreakdown(map){
+    const agg = {};
+    allBattles.forEach(b => {
+      if(!b.hasFullResults || b.map !== map) return;
+      const tag = b.vehicleRaw;
+      if(!agg[tag]) agg[tag] = { label:b.vehicleLabel, count:0, wins:0, decided:0, sum:0 };
+      const a = agg[tag];
+      a.count++;
+      a.sum += (b.damageDealt||0) + (b.damageAssist||0);
+      if(b.result === "victoire"){ a.wins++; a.decided++; }
+      else if(b.result === "défaite"){ a.decided++; }
+    });
+    return Object.values(agg).map(a => ({
+      label:a.label, count:a.count, avg: a.count ? a.sum/a.count : 0,
+      winrate: a.decided ? (a.wins/a.decided*100) : null
+    })).sort((a,b) => b.avg - a.avg);
+  }
+
+  let pExpandedMap = null;
+  function renderMyMapSection(){
+    const mapAgg = computeMyMapAggregates();
+    const sorted = sortByKey(mapAgg, pMapSortKey, pMapSortDir);
+    const visible = pMapExpanded ? sorted : sorted.slice(0,5);
+    const tbody = $("pMapTableBody");
+    tbody.innerHTML = "";
+    if(mapAgg.length === 0){
+      tbody.innerHTML = "<tr><td colspan='5' style='color:var(--text-dim);'>Pas encore de bataille avec résultat complet.</td></tr>";
+    }
+    visible.forEach(m => {
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td><button class='map-link' data-map=\"" + m.map + "\" style='background:none;border:none;padding:0;color:var(--text);font-weight:600;cursor:pointer;text-decoration:underline dotted;font-family:inherit;font-size:inherit;'>" + m.map + "</button></td>" +
+        "<td class='mono'>" + m.count + "</td>" +
+        "<td class='mono'>" + (m.avgDuration!=null ? fmtDuration(m.avgDuration) : "—") + "</td>" +
+        "<td class='mono'>" + (m.avgScore1!=null ? m.avgScore1.toFixed(1) : "—") + "</td>" +
+        "<td class='mono'>" + (m.avgScore2!=null ? m.avgScore2.toFixed(1) : "—") + "</td>";
+      tbody.appendChild(tr);
+      if(pExpandedMap === m.map){
+        const breakdown = computeMyMapVehicleBreakdown(m.map);
+        let inner = "<table style='width:100%;'><thead><tr><th>Char</th><th>Occurrences</th><th>Taux de victoire</th><th>Cumul Moyen</th></tr></thead><tbody>";
+        breakdown.forEach(v => {
+          const r = v.winrate;
+          inner += "<tr><td>"+v.label+"</td><td class='mono'>"+v.count+"</td><td class='mono "+(r==null?"":(r>=50?"result-victoire":"result-défaite"))+"'>"+(r==null?"—":r.toFixed(1)+"%")+"</td><td class='mono'>"+nf(v.avg)+"</td></tr>";
+        });
+        inner += "</tbody></table>";
+        const trExp = document.createElement("tr");
+        trExp.innerHTML = "<td colspan='5' style='background:var(--panel-alt);'>" + inner + "</td>";
+        tbody.appendChild(trExp);
+      }
+    });
+    $("pMapCount").textContent = mapAgg.length + " carte(s) distincte(s)";
+    const btn = $("btnTogglePMaps");
+    btn.style.display = mapAgg.length > 5 ? "inline-block" : "none";
+    btn.textContent = pMapExpanded ? "Réduire" : "Afficher tout (" + mapAgg.length + ")";
+    tbody.querySelectorAll(".map-link").forEach(el => {
+      el.addEventListener("click", () => {
+        const map = el.getAttribute("data-map");
+        pExpandedMap = (pExpandedMap === map) ? null : map;
+        renderMyMapSection();
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Matchmaking (perspective personnelle, filtrable par carte / char)
+  // ---------------------------------------------------------------------
+  function populateMatchmakingFilters(){
+    const myBattles = allBattles.filter(b => b.hasFullResults);
+    const maps = [...new Set(myBattles.map(b=>b.map))].sort();
+    const vehiclesMap = {};
+    myBattles.forEach(b => { vehiclesMap[b.vehicleRaw] = b.vehicleLabel; });
+    const mapSel = $("pmmFilterMap");
+    const vehSel = $("pmmFilterVehicle");
+    const tierSel = $("pmmFilterTier");
+    const prevMap = mapSel.value, prevVeh = vehSel.value, prevTier = tierSel.value;
+    mapSel.innerHTML = '<option value="">Toutes</option>';
+    maps.forEach(m => { const o=document.createElement("option"); o.value=m; o.textContent=m; mapSel.appendChild(o); });
+    if(maps.includes(prevMap)) mapSel.value = prevMap;
+    vehSel.innerHTML = '<option value="">Tous</option>';
+    Object.entries(vehiclesMap).sort((a,b)=>a[1].localeCompare(b[1])).forEach(([tag,label]) => {
+      const o=document.createElement("option"); o.value=tag; o.textContent=label; vehSel.appendChild(o);
+    });
+    if(vehiclesMap[prevVeh]) vehSel.value = prevVeh;
+    const myBattleIdSet = new Set(myBattles.map(b=>b.id));
+    const knownTiers = [...new Set(globalParticipants.filter(p=>myBattleIdSet.has(p.battleId) && p.tier!=null).map(p=>p.tier))].sort((a,b)=>a-b);
+    fillSelectOptions(tierSel, knownTiers.map(String), "Tous");
+    if(knownTiers.map(String).includes(prevTier)) tierSel.value = prevTier;
+  }
+
+  function computeMatchmakingForSelection(mapFilter, vehicleTagFilter, tierFilter){
+    const myBattleIds = new Set(allBattles.filter(b=>b.hasFullResults).map(b=>b.id));
+    const battleMapLookup = {};
+    globalBattles.forEach(b => { battleMapLookup[b.id] = b.map; });
+    const vehiclePresence = {};
+    if(vehicleTagFilter){
+      globalParticipants.forEach(p => {
+        if(!vehiclePresence[p.battleId]) vehiclePresence[p.battleId] = new Set();
+        vehiclePresence[p.battleId].add(p.tag);
+      });
+    }
+    const byBattle = {};
+    globalParticipants.forEach(p => {
+      if(!myBattleIds.has(p.battleId)) return;
+      if(p.tier == null) return;
+      if(!byBattle[p.battleId]) byBattle[p.battleId] = new Set();
+      byBattle[p.battleId].add(p.tier);
+    });
+    const counts = { zero:0, one:0, two:0 };
+    Object.keys(byBattle).forEach(battleId => {
+      if(mapFilter && battleMapLookup[battleId] !== mapFilter) return;
+      if(vehicleTagFilter && !(vehiclePresence[battleId] && vehiclePresence[battleId].has(vehicleTagFilter))) return;
+      if(tierFilter != null && !byBattle[battleId].has(tierFilter)) return;
+      const n = byBattle[battleId].size;
+      if(n===1) counts.zero++;
+      else if(n===2) counts.one++;
+      else if(n===3) counts.two++;
+    });
+    return counts;
+  }
+
+  function renderMyMatchmakingSection(){
+    populateMatchmakingFilters();
+    const mapFilter = $("pmmFilterMap").value;
+    const vehicleFilter = $("pmmFilterVehicle").value;
+    const tierFilter = $("pmmFilterTier").value ? parseInt($("pmmFilterTier").value,10) : null;
+    const c = computeMatchmakingForSelection(mapFilter, vehicleFilter, tierFilter);
+    $("pmmZero").textContent = c.zero;
+    $("pmmOne").textContent = c.one;
+    $("pmmTwo").textContent = c.two;
+    destroyChart("mmPlayer");
+    charts.mmPlayer = new Chart($("chartMatchmakingPlayer"), {
+      type:"bar",
+      data:{
+        labels:["0","+1/-1","+2/-2"],
+        datasets:[{ label:"Parties", data:[c.zero,c.one,c.two], backgroundColor:[CHART_COLORS.draw, CHART_COLORS.brass, CHART_COLORS.defeat] }]
+      },
+      options: Object.assign(baseOptions(), { plugins:{ legend:{ display:false } } })
+    });
+  }
+
+  document.querySelectorAll("#pVehicleHead th[data-key]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.getAttribute("data-key");
+      if(pVehicleSortKey === key) pVehicleSortDir *= -1; else { pVehicleSortKey = key; pVehicleSortDir = -1; }
+      renderMyVehicleSection();
+    });
+  });
+  document.querySelectorAll("#pMapHead th[data-key]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.getAttribute("data-key");
+      if(pMapSortKey === key) pMapSortDir *= -1; else { pMapSortKey = key; pMapSortDir = -1; }
+      renderMyMapSection();
+    });
+  });
+  $("btnTogglePVehicles").addEventListener("click", () => { pVehicleExpanded = !pVehicleExpanded; renderMyVehicleSection(); });
+  $("btnTogglePMaps").addEventListener("click", () => { pMapExpanded = !pMapExpanded; renderMyMapSection(); });
+  ["pFilterNation","pFilterType","pFilterTier","pFilterPremium"].forEach(id => {
+    $(id).addEventListener("change", () => renderMyVehicleSection());
+  });
+  $("pBtnClearFilters").addEventListener("click", () => {
+    $("pFilterNation").value=""; $("pFilterType").value=""; $("pFilterTier").value=""; $("pFilterPremium").value="";
+    renderMyVehicleSection();
+  });
+  ["pmmFilterMap","pmmFilterVehicle","pmmFilterTier"].forEach(id => {
+    $(id).addEventListener("change", () => renderMyMatchmakingSection());
+  });
+
+  // ---------------------------------------------------------------------
+  // Render orchestration
+  // ---------------------------------------------------------------------
+  function render(){
+    if(allBattles.length === 0){
+      dashboard.style.display = "none";
+      tabsNav.style.display = "none";
+      emptyState.style.display = "block";
+      return;
+    }
+    dashboard.style.display = "block";
+    tabsNav.style.display = "flex";
+    emptyState.style.display = "none";
+    const filtered = getFiltered();
+    renderKPIs(filtered);
+    renderTable(filtered);
+    renderMyVehicleSection();
+    renderMyMapSection();
+    renderMyMatchmakingSection();
+    if(activeTab === "global") renderGlobalTab();
+  }
+
+  // ---------------------------------------------------------------------
+  // Export / Import / Reset
+  // ---------------------------------------------------------------------
+  function downloadBlob(content, filename, type){
+    const blob = new Blob([content], {type});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  $("btnExportCsv").addEventListener("click", () => {
+    if(allBattles.length === 0) return;
+    const cols = ["dateTime","map","mode","vehicleLabel","vehicleNation","vehiclePremium","vehicleTier","vehicleType","team","result","damageDealt","damageAssist","damageReceived","kills","deaths","xp","credits","shots","piercings","spotted","survived","lifeTimeSec","durationSec","team1Score","team2Score","team1Alive","team2Alive","team1Health","team2Health","server","clientVersion","id"];
+    const rows = [cols.join(",")];
+    allBattles.forEach(b => {
+      rows.push(cols.map(c => {
+        let v = b[c]; if(v === null || v === undefined) v = "";
+        v = String(v).replace(/"/g,'""');
+        return /[,"\n]/.test(v) ? '"'+v+'"' : v;
+      }).join(","));
+    });
+    downloadBlob(rows.join("\n"), "replays_wot.csv", "text/csv;charset=utf-8");
+  });
+  $("btnExportJson").addEventListener("click", () => {
+    if(allBattles.length === 0) return;
+    const bundle = { battles: allBattles, globalBattles: globalBattles, globalParticipants: globalParticipants };
+    downloadBlob(JSON.stringify(bundle, null, 2), "replays_wot_sauvegarde.json", "application/json");
+  });
+  $("btnImportJson").addEventListener("click", () => importInput.click());
+  importInput.addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    try{
+      const text = await file.text();
+      const data = JSON.parse(text);
+      // Compatible avec l'ancien format (simple tableau) et le nouveau (bundle avec données globales)
+      const battlesData = Array.isArray(data) ? data : (data.battles || []);
+      const globalBattlesData = Array.isArray(data) ? [] : (data.globalBattles || []);
+      const globalParticipantsData = Array.isArray(data) ? [] : (data.globalParticipants || []);
+      if(!Array.isArray(battlesData)) throw new Error("format inattendu");
+
+      const existingIds = new Set(allBattles.map(b=>b.id));
+      let added = 0;
+      battlesData.forEach(b => { if(b && b.id && !existingIds.has(b.id)){ allBattles.push(b); existingIds.add(b.id); added++; } });
+
+      const existingGlobalIds = new Set(globalBattles.map(b=>b.id));
+      let addedGlobal = 0;
+      globalBattlesData.forEach(b => { if(b && b.id && !existingGlobalIds.has(b.id)){ globalBattles.push(b); existingGlobalIds.add(b.id); addedGlobal++; } });
+      const validGlobalIds = new Set(globalBattles.map(b=>b.id));
+      const existingParticipantKeys = new Set(globalParticipants.map(p=>p.battleId+"|"+p.tag+"|"+p.team));
+      globalParticipantsData.forEach(p => {
+        const key = p.battleId+"|"+p.tag+"|"+p.team;
+        if(p && validGlobalIds.has(p.battleId) && !existingParticipantKeys.has(key)){ globalParticipants.push(p); existingParticipantKeys.add(key); }
+      });
+
+      await Promise.all([saveIndex(allBattles), saveKey(GLOBAL_BATTLES_KEY, globalBattles), saveKey(GLOBAL_PARTICIPANTS_KEY, globalParticipants)]);
+      log("Sauvegarde restaurée — " + added + " bataille(s) ajoutée(s) (" + addedGlobal + " avec données globales).");
+      populateFilters(); render();
+    }catch(err){
+      log("Échec de restauration : " + err.message);
+    }
+  });
+  let resetArmed = false;
+  let resetTimer = null;
+  const btnReset = $("btnReset");
+  const resetLabelDefault = btnReset.textContent;
+  btnReset.addEventListener("click", async () => {
+    if(!resetArmed){
+      resetArmed = true;
+      btnReset.textContent = "Confirmer la suppression ?";
+      resetTimer = setTimeout(() => {
+        resetArmed = false;
+        btnReset.textContent = resetLabelDefault;
+      }, 4000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    btnReset.textContent = resetLabelDefault;
+    allBattles = [];
+    globalBattles = [];
+    globalParticipants = [];
+    const ok = await Promise.all([
+      saveIndex(allBattles),
+      saveKey(GLOBAL_BATTLES_KEY, globalBattles),
+      saveKey(GLOBAL_PARTICIPANTS_KEY, globalParticipants)
+    ]).then(results => results.every(Boolean));
+    populateFilters(); render();
+    log(ok ? "Toutes les données ont été effacées." : "Erreur : le stockage n'a pas pu être mis à jour.");
+  });
+
+  // ---------------------------------------------------------------------
+  // Init
+  // ---------------------------------------------------------------------
+  (async function init(){
+    try{
+      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.5.0/chart.umd.min.js");
+    }catch(e){
+      log("Erreur de chargement des graphiques : " + e.message);
+    }
+    [allBattles, globalBattles, globalParticipants] = await Promise.all([
+      loadIndex(), loadKey(GLOBAL_BATTLES_KEY), loadKey(GLOBAL_PARTICIPANTS_KEY)
+    ]);
+    populateFilters();
+    render();
+    if(allBattles.length) log(allBattles.length + " bataille(s) chargée(s) depuis la sauvegarde locale.");
+  })();
+
+})();
+</script>
